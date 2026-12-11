@@ -1,0 +1,157 @@
+/* 색과 글꼴은 specs/hyangdo-example.html을 따른다: 쪽빛 주색, 단청 빨강 강조, 한지 바탕 */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f4ee, #0f151d);
+  --ink: light-dark(#18202b, #e8ecf2);
+  --mute: light-dark(#5d6672, #9aa5b3);
+  --ind: light-dark(#1d4f91, #79a3e6);
+  --indbg: light-dark(#1d4f91, #173866);
+  --acc: light-dark(#d9412b, #ff7c66);
+  --card: light-dark(#fff, #17202b);
+  --line: light-dark(#dcd7cb, #2b3543);
+  --sea: light-dark(#dce7f2, #122238);
+  --font-title: "Do Hyeon", "Noto Sans KR", sans-serif;
+  --font-body: "Noto Sans KR", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-body);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 0 0 0.4em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(32px, 5vw, 48px);
+}
+
+h2 {
+  font-size: 28px;
+}
+
+h3 {
+  font-size: 21px;
+}
+
+a {
+  color: var(--ind);
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.pri,
+.btn.pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+  font-weight: 700;
+}
+
+select,
+input,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+:is(button, select, input, textarea, a):focus-visible {
+  outline: 3px solid var(--ind);
+  outline-offset: 2px;
+}
+
+.app-header :is(button, a):focus-visible {
+  outline-color: #fff;
+}
+
+/* 화면 폭을 잡는 공통 틀 */
+.wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: max(5vw, 16px);
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.muted {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--sea);
+  color: var(--ind);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
