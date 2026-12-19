@@ -79,6 +79,6 @@ describe("라우터 접근 제어", () => {
 
     expect(wrapper.find("nav").text()).toContain("자유게시판");
     expect(wrapper.text()).toContain("로그인");
-    expect(wrapper.find("main").text()).toContain("SCR-06");
+    expect(wrapper.find("main").text()).toContain("장소 찾기");
   });
 });

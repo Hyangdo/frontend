@@ -19,6 +19,21 @@ export interface DraftPlace {
   lng: number;
 }
 
+function validPlace(place: DraftPlace) {
+  return (
+    typeof place.name === "string" &&
+    place.name.trim().length > 0 &&
+    place.name.trim().length <= 50 &&
+    ["ATTRACTION", "FOOD", "SPECIALTY"].includes(place.category) &&
+    Number.isFinite(place.lat) &&
+    place.lat >= 33 &&
+    place.lat <= 39 &&
+    Number.isFinite(place.lng) &&
+    place.lng >= 124 &&
+    place.lng <= 132
+  );
+}
+
 interface Snapshot {
   courseName: string;
   regionCode: string | null;
@@ -43,18 +58,26 @@ export const useCourseDraftStore = defineStore("courseDraft", () => {
 
   /** 방문 순서(order)는 목록의 위치로 정한다. 1부터 빠짐없이 이어진다. */
   const items = computed<CourseItem[]>(() =>
-    places.value.map((place, index) => ({ order: index + 1, ...place })),
+    places.value.map(({ name, category, lat, lng }, index) => ({
+      order: index + 1,
+      name: name.trim(),
+      category,
+      lat,
+      lng,
+    })),
   );
 
   /** 길 끝에 장소를 담는다. 30곳이 차 있으면 담지 않고 false를 돌려준다. */
   function addPlace(place: DraftPlace): boolean {
-    if (isFull.value) return false;
-    places.value.push({ ...place });
+    if (isFull.value || !validPlace(place)) return false;
+    // 검색 응답의 ID, 주소 등은 편집 사본에 포함하지 않는다.
+    const { name, category, lat, lng } = place;
+    places.value.push({ name: name.trim(), category, lat, lng });
     return true;
   }
 
   function removePlace(index: number) {
-    places.value.splice(index, 1);
+    if (Number.isInteger(index) && index >= 0) places.value.splice(index, 1);
   }
 
   function movePlace(from: number, to: number) {
