@@ -49,6 +49,28 @@ describe("courseDraft", () => {
     });
   });
 
+  it("검색 응답에서 길 파일에 필요한 필드만 내보낸다", () => {
+    const draft = useCourseDraftStore();
+    const result = { ...place(" 금오산 "), placeId: 42, order: 99 };
+    draft.addPlace(result);
+    draft.courseName = "구미";
+    draft.regionCode = "47190";
+    expect(draft.toCourseFile()?.items).toEqual([{ ...place("금오산"), order: 1 }]);
+    draft.places[0]!.lat = NaN;
+    expect(draft.toCourseFile()).toBeNull();
+  });
+  it("범위 밖 좌표와 잘못된 길 이름·지역을 거부한다", () => {
+    const draft = useCourseDraftStore();
+    expect(draft.addPlace({ ...place("장소"), lng: 135 })).toBe(false);
+    expect(draft.addPlace(place(" "))).toBe(false);
+    draft.addPlace(place("구미역"));
+    draft.courseName = "가".repeat(51);
+    draft.regionCode = "47190";
+    expect(draft.toCourseFile()).toBeNull();
+    draft.courseName = "구미";
+    draft.regionCode = "123";
+    expect(draft.toCourseFile()).toBeNull();
+  });
   it("길 파일을 열면 order 순서로 담고 출처를 기록한다", () => {
     const draft = useCourseDraftStore();
     draft.load(

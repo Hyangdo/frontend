@@ -114,7 +114,16 @@ export const useCourseDraftStore = defineStore("courseDraft", () => {
   /** 다운로드와 게시판 첨부에 쓰는 길 파일. 길 이름이나 지역이 없으면 null. */
   function toCourseFile(): CourseFile | null {
     const name = courseName.value.trim();
-    if (!name || !regionCode.value || items.value.length === 0) return null;
+    if (
+      !name ||
+      name.length > 50 ||
+      !regionCode.value ||
+      !/^[0-9]{5}$/.test(regionCode.value) ||
+      !places.value.length ||
+      places.value.length > MAX_COURSE_ITEMS ||
+      !places.value.every(validPlace)
+    )
+      return null;
     return {
       format: "hyangdo-course",
       version: 1,

@@ -7,6 +7,7 @@ import { CATEGORY_LABELS, type Category } from "@/api/types";
 import { MAX_COURSE_ITEMS, useCourseDraftStore, type DraftPlace } from "@/stores/courseDraft";
 import { useRegionStore } from "@/stores/region";
 import type { Point } from "@/lib/naverMaps";
+import { downloadCourse } from "@/lib/downloadCourse";
 const draft = useCourseDraftStore(),
   region = useRegionStore();
 const lat = ref<number | "">(""),
@@ -42,6 +43,10 @@ watch(
     message.value = "";
   },
 );
+const downloadable = computed(() => district.value && draft.toCourseFile());
+function download() {
+  if (downloadable.value) downloadCourse(downloadable.value);
+}
 function select(point: Point) {
   lat.value = Number(point.lat.toFixed(6));
   lng.value = Number(point.lng.toFixed(6));
@@ -66,7 +71,13 @@ function addManual() {
 </script>
 <template>
   <div class="wrap maker">
-    <h1>길 만들기</h1>
+    <div class="title">
+      <h1>길 만들기</h1>
+      <button class="pri" :disabled="!downloadable" @click="download">파일로 다운로드</button>
+    </div>
+    <p v-if="!downloadable" class="hint">
+      길 이름과 여행 지역을 정하고 장소를 한 곳 이상 담으면 JSON 파일로 받을 수 있습니다.
+    </p>
     <div class="meta">
       <label
         >길 이름<input v-model="draft.courseName" maxlength="50" placeholder="예) 구미 당일치기"
@@ -158,6 +169,16 @@ function addManual() {
   </div>
 </template>
 <style scoped>
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.title h1 {
+  margin: 0;
+}
 .maker {
   padding-block: 36px;
 }
