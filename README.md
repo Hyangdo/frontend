@@ -41,3 +41,9 @@ src/
 - API 함수는 `src/api/`에 도메인별 파일로 추가하고 `http`를 쓴다. 토큰 헤더는 인터셉터가 붙인다.
 - 서버 오류 본문은 `toApiError(error)`로 꺼낸다 (`code`, `message`, `fieldErrors`).
 - 회원 전용 화면은 라우트에 `meta: { requiresAuth: true }`를 붙인다.
+
+## 카카오맵 개발 설정
+
+길 만들기 화면은 카카오맵 Web SDK를 사용한다. 카카오디벨로퍼스에서 카카오맵 사용을 활성화하고 JavaScript 키에 개발 도메인 `http://localhost:5173`을 등록한다. 다른 포트를 쓰면 해당 주소도 등록한다.
+
+`.env.local`의 `VITE_KAKAO_MAP_APP_KEY`에 JavaScript 키를 넣고 개발 서버를 다시 시작한다. 브라우저에 노출되는 설정이므로 REST API 키나 어드민 키를 넣지 않는다. 실제 키는 커밋하지 않는다.
