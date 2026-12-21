@@ -3,7 +3,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import CourseMakerView from "../CourseMakerView.vue";
 import { createCourse } from "@/api/courses";
 const replace = vi.hoisted(() => vi.fn());
-vi.mock("vue-router", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("vue-router", () => ({ useRouter: () => ({ replace }), useRoute: () => ({ query: {} }) }));
 vi.mock("@/api/courses", () => ({ createCourse: vi.fn() }));
 
 it("저장 오류가 난 일차를 열고 입력을 보존한 뒤 다시 저장한다", async () => {

@@ -3,7 +3,7 @@
 export type Category = "ATTRACTION" | "FOOD" | "SPECIALTY";
 
 export const CATEGORY_LABELS: Record<Category, string> = {
-  ATTRACTION: "여행지",
+  ATTRACTION: "명소",
   FOOD: "맛집",
   SPECIALTY: "특산물",
 };

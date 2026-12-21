@@ -37,7 +37,10 @@ const router = createRouter({
     {
       path: "/course-maker",
       name: "course-maker",
-      props: (route) => ({ editId: route.query.courseId }),
+      props: (route) => ({
+        editId: route.query.courseId,
+        placePostId: route.query.placePostId,
+      }),
       component: () => import("@/views/course/CourseMakerView.vue"),
       meta: { title: "길 만들기", requiresAuth: true },
     },
@@ -59,24 +62,21 @@ const router = createRouter({
     {
       path: "/place-posts/:id",
       name: "place-post-detail",
-      component: () => import("@/components/ScreenStub.vue"),
-      props: { id: "SCR-06", title: "장소 추천 글 상세" },
+      component: () => import("@/views/place-post/PlacePostDetailView.vue"),
       meta: { title: "장소 추천 글 상세" },
     },
     // SCR-07
     {
       path: "/place-posts/new",
       name: "place-post-new",
-      component: () => import("@/components/ScreenStub.vue"),
-      props: { id: "SCR-07", title: "장소 추천 글 작성·수정" },
+      component: () => import("@/views/place-post/PlacePostFormView.vue"),
       meta: { title: "장소 추천 글 작성·수정", requiresAuth: true },
     },
     // SCR-07
     {
       path: "/place-posts/:id/edit",
       name: "place-post-edit",
-      component: () => import("@/components/ScreenStub.vue"),
-      props: { id: "SCR-07", title: "장소 추천 글 작성·수정" },
+      component: () => import("@/views/place-post/PlacePostFormView.vue"),
       meta: { title: "장소 추천 글 작성·수정", requiresAuth: true },
     },
     // SCR-08
