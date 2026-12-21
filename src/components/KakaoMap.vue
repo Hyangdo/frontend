@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref, watch } from "vue";
+import { loadMaps, type Point, type Stop, type Pin } from "@/lib/kakaoMaps";
+const props = defineProps<{ center: Point; points: Stop[] }>();
+const emit = defineEmits<{ select: [point: Point] }>();
+const element = ref<HTMLDivElement>();
+const failed = ref(false);
+const fail = () => {
+  failed.value = true;
+};
+let dispose = () => {};
+onMounted(async () => {
+  try {
+    const maps = await loadMaps();
+    if (!element.value) return;
+    const position = (p: Point) => new maps.LatLng(p.lat, p.lng);
+    const map = new maps.Map(element.value, { center: position(props.center), level: 5 });
+    const click = ({ latLng }: { latLng: InstanceType<typeof maps.LatLng> }) =>
+      emit("select", { lat: latLng.getLat(), lng: latLng.getLng() });
+    maps.event.addListener(map, "click", click);
+    const pins: Pin[] = [];
+    const colors = ["#1d4f91", "#b13825", "#14704b", "#7543a3", "#995000", "#006978", "#a32161"];
+    const clear = () => pins.splice(0).forEach((pin) => pin.setMap(null));
+    const stopCenter = watch(
+      () => props.center,
+      (p) => map.setCenter(position(p)),
+      { deep: true },
+    );
+    // 순서가 바뀌면 기존 마커를 제거하고 목록 번호로 다시 그린다.
+    const stopPins = watch(
+      () => props.points,
+      (points) => {
+        clear();
+
+        const days = new Map<number, Stop[]>();
+        for (const point of points) {
+          const day = point.dayNo ?? 1;
+          const stops = days.get(day) ?? [];
+          stops.push(point);
+          days.set(day, stops);
+        }
+        for (const [day, stops] of days) {
+          const color = colors[day - 1] ?? colors[0]!;
+          stops.sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0));
+          const path = stops.map(position);
+          if (path.length > 1)
+            pins.push(new maps.Polyline({ map, path, strokeColor: color, strokeWeight: 4 }));
+          path.forEach((pos, index) => {
+            pins.push(
+              new maps.CustomOverlay({
+                map,
+                position: pos,
+                yAnchor: 0.5,
+                content: `<span style="display:grid;place-items:center;background:${color};color:white;border:2px solid white;border-radius:50%;width:32px;height:32px">${index + 1}</span>`,
+              }),
+            );
+          });
+        }
+      },
+      { deep: true, immediate: true },
+    );
+    dispose = () => {
+      stopCenter();
+      stopPins();
+      clear();
+      maps.event.removeListener(map, "click", click);
+    };
+  } catch {
+    fail();
+  }
+});
+onBeforeUnmount(() => {
+  dispose();
+});
+</script>
+<template>
+  <p v-if="failed" role="status">
+    카카오맵을 불러오지 못했습니다. 지도 설정과 네트워크를 확인해 주세요.
+  </p>
+  <div
+    v-else
+    ref="element"
+    aria-label="방문 순서 지도"
+    style="height: 340px; background: var(--sea); border-radius: 14px"
+  ></div>
+</template>

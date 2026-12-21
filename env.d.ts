@@ -8,7 +8,7 @@ declare module "*.vue" {
 
 interface ImportMetaEnv {
   readonly VITE_API_PROXY_TARGET?: string;
-  readonly VITE_NAVER_MAP_CLIENT_ID?: string;
+  readonly VITE_KAKAO_MAP_APP_KEY?: string;
 }
 
 interface ImportMeta {
