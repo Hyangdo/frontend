@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { loadMaps, type Point, type Stop, type Pin } from "@/lib/kakaoMaps";
-const props = defineProps<{ center: Point; points: Stop[]; selection?: Point }>();
+const props = defineProps<{
+  center: Point;
+  points: Stop[];
+  selection?: Point;
+  fitRoute?: boolean;
+}>();
 const emit = defineEmits<{ select: [point: Point] }>();
 const element = ref<HTMLDivElement>();
 const failed = ref(false);
@@ -15,6 +20,11 @@ onMounted(async () => {
     if (!element.value) return;
     const position = (p: Point) => new maps.LatLng(p.lat, p.lng);
     const map = new maps.Map(element.value, { center: position(props.center), level: 5 });
+    if (props.fitRoute && props.points.length > 1) {
+      const bounds = new maps.LatLngBounds();
+      props.points.forEach((point) => bounds.extend(position(point)));
+      map.setBounds(bounds);
+    }
     const click = ({ latLng }: { latLng: InstanceType<typeof maps.LatLng> }) =>
       emit("select", { lat: latLng.getLat(), lng: latLng.getLng() });
     maps.event.addListener(map, "click", click);

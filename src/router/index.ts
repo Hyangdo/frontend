@@ -37,6 +37,7 @@ const router = createRouter({
     {
       path: "/course-maker",
       name: "course-maker",
+      props: (route) => ({ editId: route.query.courseId }),
       component: () => import("@/views/course/CourseMakerView.vue"),
       meta: { title: "길 만들기", requiresAuth: true },
     },
@@ -44,8 +45,7 @@ const router = createRouter({
     {
       path: "/board",
       name: "board",
-      component: () => import("@/components/ScreenStub.vue"),
-      props: { id: "SCR-04", title: "게시판" },
+      component: () => import("@/views/course/CourseListView.vue"),
       meta: { title: "게시판" },
     },
     // SCR-05

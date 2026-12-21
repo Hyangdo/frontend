@@ -10,7 +10,11 @@ interface Coordinate {
   getLat(): number;
   getLng(): number;
 }
+interface Bounds {
+  extend(point: Coordinate): void;
+}
 interface MapView {
+  setBounds(bounds: Bounds): void;
   getCenter(): Coordinate;
   relayout(): void;
   setCenter(point: Coordinate): void;
@@ -20,6 +24,7 @@ export interface Pin {
 }
 interface Maps {
   load(callback: () => void): void;
+  LatLngBounds: new () => Bounds;
   LatLng: new (lat: number, lng: number) => Coordinate;
   Map: new (element: HTMLElement, options: { center: Coordinate; level: number }) => MapView;
   Polyline: new (options: {

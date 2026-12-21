@@ -12,6 +12,9 @@ it("지도 클릭 좌표를 전달하고 순서 변경 및 종료 시 이전 핀
   const addListener = vi.fn();
   vi.mocked(loadMaps).mockResolvedValue({
     load: vi.fn(),
+    LatLngBounds: class {
+      extend = vi.fn();
+    },
     LatLng: class {
       constructor(
         private y: number,
@@ -25,6 +28,7 @@ it("지도 클릭 좌표를 전달하고 순서 변경 및 종료 시 이전 핀
       }
     },
     Map: class {
+      setBounds = vi.fn();
       getCenter = vi.fn();
       relayout = vi.fn();
       setCenter = vi.fn();

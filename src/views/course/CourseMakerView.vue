@@ -1,16 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { nextTick, computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { Point } from "@/lib/kakaoMaps";
-import { createCourse, type NewCourse } from "@/api/courses";
+import { useAuthStore } from "@/stores/auth";
+import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
 import { useItinerary, domestic, MAX_DAYS, MAX_PLACES } from "./useItinerary";
 
 const router = useRouter();
-const { days, active, stops, full, addDay, removeDay, addPlace, movePlace, removePlace, items } =
-  useItinerary();
+const props = defineProps<{ editId?: string | null | string[] }>();
+const {
+  load,
+  days,
+  active,
+  stops,
+  full,
+  addDay,
+  removeDay,
+  addPlace,
+  movePlace,
+  removePlace,
+  items,
+} = useItinerary();
 const title = ref("");
 const sido = ref<SidoCode>();
 const visibility = ref<NewCourse["visibility"]>("PUBLIC");
@@ -31,6 +44,55 @@ watch(sido, (code) => {
   selection.value = undefined;
   errors.value.point = "";
 });
+const loading = ref(false);
+const loadError = ref("");
+watch(
+  () => props.editId,
+  async (id, _, cleanup) => {
+    loadError.value = "";
+    errors.value = {};
+    message.value = "";
+    name.value = "";
+    tag.value = "";
+    selection.value = undefined;
+    load([]);
+    title.value = "";
+    tags.value = [];
+    visibility.value = "PUBLIC";
+    sido.value = undefined;
+    loading.value = false;
+    if (id === undefined) return;
+    if (typeof id !== "string" || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+      loadError.value = "길 번호를 확인해 주세요.";
+      return;
+    }
+    const auth = useAuthStore();
+    const controller = new AbortController();
+    cleanup(() => controller.abort());
+    loading.value = true;
+    try {
+      const course = await getCourse(Number(id), controller.signal);
+      if (controller.signal.aborted) return;
+      if (course.author.memberId !== auth.member?.memberId) {
+        loadError.value = "작성자만 수정할 수 있습니다.";
+        return;
+      }
+      title.value = course.title;
+      tags.value = [...course.hashtags];
+      visibility.value = course.visibility;
+      sido.value = course.sidoCode;
+      load(course.items);
+      await nextTick();
+      if (!controller.signal.aborted && course.items[0]) focus(course.items[0]);
+    } catch (error) {
+      if (!controller.signal.aborted)
+        loadError.value = toApiError(error)?.message ?? "길을 불러오지 못했습니다.";
+    } finally {
+      if (!controller.signal.aborted) loading.value = false;
+    }
+  },
+  { immediate: true },
+);
 function select(p: Point) {
   if (saving.value || full.value) return;
   selection.value = domestic(p) ? p : undefined;
@@ -66,7 +128,7 @@ function placeError(index: number) {
   )?.[1];
 }
 async function save() {
-  if (saving.value) return;
+  if (saving.value || loading.value || loadError.value) return;
   message.value = "";
   errors.value = {};
   if (tag.value.trim() && !addTag()) return;
@@ -90,14 +152,18 @@ async function save() {
   }
   saving.value = true;
   try {
-    const id = await createCourse({
+    const body: NewCourse = {
       title: title.value.trim(),
       visibility: visibility.value,
       sidoCode: sido.value,
       hashtags: tags.value,
       items: payload,
-    });
-    await router.replace({ name: "course-detail", params: { id }, state: { createdCourse: id } });
+    };
+    const id =
+      props.editId === undefined
+        ? await createCourse(body)
+        : (await updateCourse(Number(props.editId), body)).courseId;
+    await router.replace({ name: "course-detail", params: { id } });
   } catch (error) {
     const api = toApiError(error);
     message.value =
@@ -117,12 +183,19 @@ async function save() {
 </script>
 
 <template>
-  <form class="wrap maker" @submit.prevent="save">
+  <p v-if="loading" class="wrap maker" role="status">길을 불러오는 중…</p>
+  <section v-else-if="loadError" class="wrap maker">
+    <p role="alert">{{ loadError }}</p>
+    <RouterLink to="/board?tab=course">길 목록으로</RouterLink>
+  </section>
+  <form v-else class="wrap maker" @submit.prevent="save">
     <fieldset :disabled="saving">
       <header class="row">
-        <h1>길 만들기</h1>
+        <h1>{{ editId ? "길 수정" : "길 만들기" }}</h1>
         <span class="muted">{{ days.length }}일 · {{ stops.length }} / {{ MAX_PLACES }}곳</span>
-        <button class="pri" type="submit">{{ saving ? "저장 중…" : "길 저장" }}</button>
+        <button class="pri" type="submit">
+          {{ saving ? "저장 중…" : editId ? "수정 저장" : "길 저장" }}
+        </button>
       </header>
       <p v-if="message" role="alert">{{ message }}</p>
       <div class="meta card">

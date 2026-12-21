@@ -1,18 +1,231 @@
 <script setup lang="ts">
-import { useRoute, RouterLink } from "vue-router";
-import ScreenStub from "@/components/ScreenStub.vue";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter, RouterLink } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
+import { SIDO } from "@/constants/sido";
+import KakaoMap from "@/components/KakaoMap.vue";
+import type { Point } from "@/lib/kakaoMaps";
+import { getCourse, deleteCourse, setCourseLike, type CourseDetail } from "@/api/courses";
+import { toApiError } from "@/api/http";
+
+const auth = useAuthStore();
+const router = useRouter();
 const route = useRoute();
-const created = history.state?.createdCourse;
+const course = ref<CourseDetail>();
+const error = ref("");
+const busy = ref(false);
+const center = ref<Point>();
+const owner = computed(
+  () => auth.isLoggedIn && course.value?.author.memberId === auth.member?.memberId,
+);
+const canDelete = computed(
+  () => owner.value || (auth.isAdmin && course.value?.visibility === "PUBLIC"),
+);
+const days = computed(() =>
+  [...new Set(course.value?.items.map((item) => item.dayNo))].map((day) => ({
+    day,
+    places: course.value!.items.filter((item) => item.dayNo === day),
+  })),
+);
+function focus(point: Point) {
+  center.value = { lat: point.lat, lng: point.lng };
+}
+const retry = ref(0);
+watch(
+  [() => route.params.id, () => auth.member?.memberId, retry],
+  async ([param], _, cleanup) => {
+    course.value = undefined;
+    center.value = undefined;
+    error.value = "";
+    busy.value = false;
+    if (
+      typeof param !== "string" ||
+      !/^[1-9]\d*$/.test(param) ||
+      !Number.isSafeInteger(Number(param))
+    ) {
+      error.value = "길 번호를 확인해 주세요.";
+      return;
+    }
+    const controller = new AbortController();
+    cleanup(() => controller.abort());
+    try {
+      const result = await getCourse(Number(param), controller.signal);
+      if (controller.signal.aborted) return;
+      course.value = result;
+      if (result.items[0]) focus(result.items[0]);
+    } catch (e) {
+      if (!controller.signal.aborted)
+        error.value = toApiError(e)?.message ?? "길을 불러오지 못했습니다.";
+    }
+  },
+  { immediate: true },
+);
+
+async function act(action: "like" | "delete") {
+  const current = course.value;
+  if (!current || busy.value) return;
+  if (!auth.isLoggedIn) {
+    await router.push({ name: "login", query: { redirect: route.fullPath } });
+    return;
+  }
+  if (
+    action === "delete" &&
+    (!canDelete.value || !window.confirm("이 길을 삭제할까요? 삭제한 길은 복구할 수 없습니다."))
+  )
+    return;
+  busy.value = true;
+  error.value = "";
+  try {
+    if (action === "delete") {
+      await deleteCourse(current.courseId);
+      if (current === course.value)
+        await router.replace({ name: "board", query: { tab: "course" } });
+    } else {
+      const result = await setCourseLike(current.courseId, !current.liked);
+      current.liked = result.liked;
+      current.likeCount = result.likeCount;
+    }
+  } catch (e) {
+    if (current === course.value)
+      error.value = toApiError(e)?.message ?? "요청을 처리하지 못했습니다. 다시 시도해 주세요.";
+  } finally {
+    if (current === course.value) busy.value = false;
+  }
+}
 </script>
+
 <template>
-  <section
-    v-if="created && String(created) === route.params.id"
-    class="wrap"
-    style="padding-block: 48px"
-  >
-    <h1>길을 저장했습니다</h1>
-    <p>등록 번호 {{ created }}</p>
-    <RouterLink to="/course-maker">새 길 만들기</RouterLink>
-  </section>
-  <ScreenStub v-else id="SCR-05" title="길 상세" />
+  <article class="wrap detail">
+    <RouterLink to="/board?tab=course">← 길 목록</RouterLink>
+    <div v-if="!course">
+      <p v-if="!error" role="status">길을 불러오는 중…</p>
+      <template v-else
+        ><p role="alert">{{ error }}</p>
+        <button @click="retry++">다시 시도</button></template
+      >
+    </div>
+    <template v-else>
+      <header>
+        <div class="row">
+          <span class="chip">{{ SIDO[course.sidoCode] }}</span>
+          <span v-if="course.visibility === 'PRIVATE'" class="chip">나만 보기</span>
+          <span v-for="tag in course.hashtags" :key="tag" class="muted">#{{ tag }}</span>
+        </div>
+        <h1>{{ course.title }}</h1>
+        <div class="row">
+          <span class="muted"
+            >{{ course.author.nickname }} · {{ course.createdAt.slice(0, 10) }} · 조회
+            {{ course.viewCount }}</span
+          >
+          <div class="row actions">
+            <button :aria-pressed="course.liked" :disabled="busy" @click="act('like')">
+              {{ course.liked ? "♥" : "♡" }} 좋아요 {{ course.likeCount }}
+            </button>
+            <RouterLink
+              v-if="owner"
+              class="btn"
+              :to="{ name: 'course-maker', query: { courseId: course.courseId } }"
+              >수정</RouterLink
+            >
+            <button v-if="canDelete" :disabled="busy" @click="act('delete')">삭제</button>
+          </div>
+        </div>
+        <p v-if="error" role="alert">{{ error }}</p>
+      </header>
+      <div class="layout">
+        <div class="map">
+          <KakaoMap fit-route v-if="center" :center="center" :points="course.items" />
+        </div>
+        <div>
+          <section v-for="{ day, places } in days" :key="day">
+            <h2>{{ day }}일차 <span class="muted">{{ places.length }}곳</span></h2>
+            <button
+              v-for="(p, i) in places"
+              :key="p.visitOrder"
+              class="card stop"
+              @click="focus(p)"
+            >
+              <span class="chip">{{ i + 1 }}</span>
+              <span
+                ><strong>{{ p.placeName }}</strong>
+                <span v-if="p.visitTime || p.stayMinutes" class="muted">{{
+                  [p.visitTime, p.stayMinutes && p.stayMinutes + "분"].filter(Boolean).join(" · ")
+                }}</span>
+                <span v-if="p.memo" class="memo">{{ p.memo }}</span></span
+              >
+            </button>
+          </section>
+        </div>
+      </div>
+    </template>
+  </article>
 </template>
+
+<style scoped>
+.detail {
+  padding-block: 32px 64px;
+  overflow-wrap: anywhere;
+}
+header {
+  margin-block: 24px;
+}
+h1 {
+  margin-block: 12px;
+}
+.actions {
+  margin-left: auto;
+}
+[aria-pressed="true"] {
+  background: var(--indbg);
+  color: white;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.map {
+  position: sticky;
+  top: 18px;
+  --map-height: clamp(330px, 55vh, 650px);
+}
+section {
+  margin-bottom: 24px;
+}
+.stop {
+  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+  margin-bottom: 10px;
+}
+.stop:hover {
+  border-color: var(--ind);
+}
+.stop strong,
+.stop .muted,
+.memo {
+  display: block;
+}
+.memo {
+  margin-top: 5px;
+  white-space: pre-wrap;
+}
+[role="alert"] {
+  color: var(--acc);
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .map {
+    position: static;
+    --map-height: 300px;
+  }
+  .actions {
+    margin-left: 0;
+  }
+}
+</style>

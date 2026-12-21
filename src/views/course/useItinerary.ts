@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import type { CoursePlace } from "@/api/courses";
+import type { CoursePlace, NewCourse } from "@/api/courses";
 import type { Point } from "@/lib/kakaoMaps";
 
 export const MAX_DAYS = 7;
@@ -18,6 +18,22 @@ export function useItinerary() {
     ),
   );
   const full = computed(() => stops.value.length >= MAX_PLACES);
+  function load(items: NewCourse["items"]) {
+    const next: typeof days.value = Array.from(
+      { length: Math.max(1, ...items.map((p) => p.dayNo)) },
+      () => [],
+    );
+    for (const { dayNo, visitOrder: _order, ...place } of [...items].sort(
+      (a, b) => a.visitOrder - b.visitOrder,
+    )) {
+      next[dayNo - 1]!.push({ ...place, key: ++sequence });
+    }
+    days.value = next;
+    active.value = Math.max(
+      0,
+      next.findIndex((day) => day.length > 0),
+    );
+  }
   function addDay() {
     if (days.value.length >= MAX_DAYS) return;
     active.value = days.value.push([]) - 1;
@@ -67,5 +83,17 @@ export function useItinerary() {
       })),
     );
   }
-  return { days, active, stops, full, addDay, removeDay, addPlace, movePlace, removePlace, items };
+  return {
+    load,
+    days,
+    active,
+    stops,
+    full,
+    addDay,
+    removeDay,
+    addPlace,
+    movePlace,
+    removePlace,
+    items,
+  };
 }
