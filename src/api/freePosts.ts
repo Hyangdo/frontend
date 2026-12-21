@@ -1,4 +1,4 @@
-import type { Author } from "./types";
+import type { Author, Page, PageQuery } from "./types";
 import { http } from "./http";
 import type { SidoCode } from "@/constants/sido";
 
@@ -9,11 +9,26 @@ export interface FreePostInput {
   content: string;
 }
 
-export interface FreePostDetail extends FreePostInput {
+export interface FreePostSummary {
   freePostId: number;
+  sidoCode: SidoCode;
+  title: string;
   author: Author;
   createdAt: string;
+}
+export interface FreePostDetail extends FreePostSummary {
+  content: string;
   updatedAt: string;
+}
+/** 자유게시판은 최신순만 있다. */
+export interface FreePostQuery extends PageQuery {
+  sidoCode?: SidoCode;
+  keyword?: string;
+  mine?: boolean;
+}
+
+export async function listFreePosts(params: FreePostQuery = {}, signal?: AbortSignal) {
+  return (await http.get<Page<FreePostSummary>>("/free-posts", { params, signal })).data;
 }
 
 export async function createFreePost(body: FreePostInput) {

@@ -12,7 +12,7 @@ import {
 } from "@/api/courses";
 import Detail from "../CourseDetailView.vue";
 import Maker from "../CourseMakerView.vue";
-import List from "../CourseListView.vue";
+import List from "@/views/board/BoardView.vue";
 import router from "@/router";
 
 vi.mock("@/api/courses", () => ({

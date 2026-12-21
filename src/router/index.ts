@@ -48,7 +48,7 @@ const router = createRouter({
     {
       path: "/board",
       name: "board",
-      component: () => import("@/views/course/CourseListView.vue"),
+      component: () => import("@/views/board/BoardView.vue"),
       meta: { title: "게시판" },
     },
     // SCR-05
