@@ -25,6 +25,8 @@ it("지도 클릭 좌표를 전달하고 순서 변경 및 종료 시 이전 핀
       }
     },
     Map: class {
+      getCenter = vi.fn();
+      relayout = vi.fn();
       setCenter = vi.fn();
     },
     Polyline: class {
