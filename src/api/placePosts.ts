@@ -1,4 +1,4 @@
-import type { Author, Category } from "./types";
+import type { Author, Category, Page, PageQuery } from "./types";
 import { http } from "./http";
 import type { SidoCode } from "@/constants/sido";
 
@@ -24,6 +24,27 @@ export interface PlacePostDetail extends PlacePostInput {
   updatedAt: string;
 }
 
+/** 목록 항목. 본문 대신 앞 60자 summary를 준다. */
+export interface PlacePostSummary extends Omit<PlacePostInput, "content"> {
+  postId: number;
+  summary: string;
+  author: Author;
+  viewCount: number;
+  likeCount: number;
+  score: number;
+  createdAt: string;
+}
+export interface PlacePostQuery extends PageQuery {
+  sidoCode?: SidoCode;
+  category?: Category;
+  keyword?: string;
+  sort?: "latest" | "score";
+  mine?: boolean;
+}
+
+export async function listPlacePosts(params: PlacePostQuery = {}, signal?: AbortSignal) {
+  return (await http.get<Page<PlacePostSummary>>("/place-posts", { params, signal })).data;
+}
 export async function createPlacePost(body: PlacePostInput) {
   const { data } = await http.post<{ postId: number }>("/place-posts", body);
   return data.postId;
