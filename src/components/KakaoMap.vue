@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { loadMaps, type Point, type Stop, type Pin } from "@/lib/kakaoMaps";
-const props = defineProps<{ center: Point; points: Stop[] }>();
+const props = defineProps<{ center: Point; points: Stop[]; selection?: Point }>();
 const emit = defineEmits<{ select: [point: Point] }>();
 const element = ref<HTMLDivElement>();
 const failed = ref(false);
@@ -59,7 +59,33 @@ onMounted(async () => {
       },
       { deep: true, immediate: true },
     );
+    const stopSelection = watch(
+      () => props.selection,
+      (point, _, cleanup) => {
+        if (!point) return;
+        const preview = new maps.CustomOverlay({
+          map,
+          position: position(point),
+          yAnchor: 0.5,
+          content:
+            '<span style="display:block;background:#fff;border:4px solid #18202b;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 4px #ffffff88"></span>',
+        });
+        cleanup(() => preview.setMap(null));
+      },
+      { immediate: true },
+    );
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const current = map.getCenter();
+            map.relayout();
+            map.setCenter(current);
+          });
+    observer?.observe(element.value);
     dispose = () => {
+      observer?.disconnect();
+      stopSelection();
       stopCenter();
       stopPins();
       clear();
@@ -81,6 +107,6 @@ onBeforeUnmount(() => {
     v-else
     ref="element"
     aria-label="방문 순서 지도"
-    style="height: 340px; background: var(--sea); border-radius: 14px"
+    style="height: var(--map-height, 340px); background: var(--sea); border-radius: 14px"
   ></div>
 </template>

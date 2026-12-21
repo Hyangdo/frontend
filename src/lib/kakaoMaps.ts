@@ -11,6 +11,8 @@ interface Coordinate {
   getLng(): number;
 }
 interface MapView {
+  getCenter(): Coordinate;
+  relayout(): void;
   setCenter(point: Coordinate): void;
 }
 export interface Pin {
