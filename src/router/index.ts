@@ -37,7 +37,10 @@ const router = createRouter({
     {
       path: "/course-maker",
       name: "course-maker",
-      props: (route) => ({ editId: route.query.courseId }),
+      props: (route) => ({
+        editId: route.query.courseId,
+        placePostId: route.query.placePostId,
+      }),
       component: () => import("@/views/course/CourseMakerView.vue"),
       meta: { title: "길 만들기", requiresAuth: true },
     },

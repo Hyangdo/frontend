@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { nextTick, computed, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { Point } from "@/lib/kakaoMaps";
 import { useAuthStore } from "@/stores/auth";
 import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
+import { getPlacePost } from "@/api/placePosts";
 import { useItinerary, domestic, MAX_DAYS, MAX_PLACES } from "./useItinerary";
 
 const router = useRouter();
-const props = defineProps<{ editId?: string | null | string[] }>();
+const route = useRoute();
+const props = defineProps<{
+  editId?: string | null | string[];
+  placePostId?: string | null | string[];
+}>();
 const {
   load,
   days,
@@ -61,7 +66,10 @@ watch(
     visibility.value = "PUBLIC";
     sido.value = undefined;
     loading.value = false;
-    if (id === undefined) return;
+    if (id === undefined) {
+      await addPostPlace();
+      return;
+    }
     if (typeof id !== "string" || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
       loadError.value = "길 번호를 확인해 주세요.";
       return;
@@ -84,6 +92,7 @@ watch(
       load(course.items);
       await nextTick();
       if (!controller.signal.aborted && course.items[0]) focus(course.items[0]);
+      await addPostPlace(controller.signal);
     } catch (error) {
       if (!controller.signal.aborted)
         loadError.value = toApiError(error)?.message ?? "길을 불러오지 못했습니다.";
@@ -93,6 +102,28 @@ watch(
   },
   { immediate: true },
 );
+/** ?placePostId=가 있으면 그 글의 장소를 마지막 일차 끝에 추가한다. 저장해야 길에 반영된다. */
+async function addPostPlace(signal?: AbortSignal) {
+  const raw = props.placePostId;
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) return;
+  try {
+    const post = await getPlacePost(Number(raw), signal);
+    if (signal?.aborted) return;
+    active.value = days.value.length - 1;
+    if (!addPlace(post, post.placeName)) {
+      message.value = `‘${post.placeName}’을(를) 담지 못했습니다. 장소는 ${MAX_PLACES}곳까지, 이름은 50자까지 담을 수 있습니다.`;
+      return;
+    }
+    if (!sido.value) sido.value = post.sidoCode;
+    await nextTick();
+    focus(post);
+    // 새로고침할 때 같은 장소가 다시 담기지 않게 주소에서 지운다.
+    const { placePostId: _, ...query } = route.query;
+    await router.replace({ query });
+  } catch {
+    if (!signal?.aborted) message.value = "장소 추천 글을 불러오지 못해 장소를 담지 못했습니다.";
+  }
+}
 function select(p: Point) {
   if (saving.value || full.value) return;
   selection.value = domestic(p) ? p : undefined;
