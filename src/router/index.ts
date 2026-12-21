@@ -132,8 +132,7 @@ const router = createRouter({
     {
       path: "/my",
       name: "mypage",
-      component: () => import("@/components/ScreenStub.vue"),
-      props: { id: "SCR-13", title: "나의 공간" },
+      component: () => import("@/views/mypage/MySpaceView.vue"),
       meta: { title: "나의 공간", requiresAuth: true },
     },
     // SCR-14
