@@ -49,7 +49,7 @@ describe("내 정보 화면", () => {
     auth.token = "token";
     auth.member = { ...me };
     vi.mocked(membersApi.getMe).mockResolvedValue(me);
-    await router.push("/mypage");
+    await router.push("/my/info");
   });
 
   it("닉네임을 바꾸면 바뀐 항목만 보내고 저장된 회원 정보도 바뀐다", async () => {
