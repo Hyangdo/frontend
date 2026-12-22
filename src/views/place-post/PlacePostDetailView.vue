@@ -128,7 +128,9 @@ async function openCart() {
           <span class="chip">{{ SIDO[post.sidoCode] }}</span>
           <div class="cart row">
             <CopyLinkButton />
-            <button type="button" :aria-expanded="cart" @click="openCart">내 길에 담기</button>
+            <button type="button" class="main" :aria-expanded="cart" @click="openCart">
+              내 길에 담기
+            </button>
             <div v-if="cart" class="card cart-panel">
               <p v-if="cartError" role="alert">{{ cartError }}</p>
               <p v-else-if="!myCourses" role="status">불러오는 중…</p>

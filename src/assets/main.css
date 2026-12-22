@@ -190,6 +190,19 @@ textarea {
   outline-color: currentColor;
 }
 
+/* 화면 머리줄: 왼쪽에 제목(h1), 오른쪽에 그 화면의 대표 동작 */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-stack);
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
 /* 화면 폭을 잡는 공통 틀 */
 .wrap {
   width: 100%;

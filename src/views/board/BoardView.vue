@@ -117,6 +117,20 @@ const categoryItems = computed(() => [
     active: category.value === code,
   })),
 ]);
+const sortItems = computed(() => [
+  {
+    key: "latest",
+    label: "최신순",
+    to: withQuery({ sort: undefined }),
+    active: sort.value === "latest",
+  },
+  {
+    key: "score",
+    label: "인기순",
+    to: withQuery({ sort: "score" }),
+    active: sort.value === "score",
+  },
+]);
 const viewItems = computed(() => [
   { key: "list", label: "목록", to: withQuery({ view: undefined }), active: !mapView.value },
   { key: "map", label: "지도", to: withQuery({ view: "map" }), active: mapView.value },
@@ -127,28 +141,32 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
 
 <template>
   <section class="wrap board">
-    <TabNav label="게시판 선택" :items="tabItems" />
-    <div v-if="tab === 'place'" class="row place-filters">
-      <TabNav label="분류 선택" kind="filter" :items="categoryItems" />
-      <TabNav class="view" label="보기 방식" kind="filter" :items="viewItems" />
-    </div>
-    <AreaTabs />
-
-    <form class="row search" @submit.prevent="search">
-      <input
-        v-model="keyword"
-        type="search"
-        aria-label="검색어"
-        :placeholder="tab === 'course' ? '제목이나 해시태그로 검색' : '제목으로 검색'"
-      />
-      <button type="submit">검색</button>
-      <RouterLink
-        v-if="tab !== 'free'"
-        :to="withQuery({ sort: sort === 'score' ? undefined : 'score' })"
-        >{{ sort === "score" ? "최신순으로 보기" : "인기순으로 보기" }}</RouterLink
-      >
+    <header class="page-head">
+      <h1>게시판</h1>
       <RouterLink class="btn pri" :to="{ name: current.write }">글쓰기</RouterLink>
-    </form>
+    </header>
+    <TabNav label="게시판 선택" :items="tabItems" />
+
+    <!-- 목록을 거르는 선택지 묶음 -->
+    <div class="filter-group">
+      <TabNav v-if="tab === 'place'" label="분류 선택" kind="filter" :items="categoryItems" />
+      <AreaTabs />
+    </div>
+
+    <!-- 검색과 정렬, 보기 방식 -->
+    <div class="row toolbar">
+      <form class="row search" @submit.prevent="search">
+        <input
+          v-model="keyword"
+          type="search"
+          aria-label="검색어"
+          :placeholder="tab === 'course' ? '제목이나 해시태그로 검색' : '제목으로 검색'"
+        />
+        <button type="submit">검색</button>
+      </form>
+      <TabNav v-if="tab !== 'free'" label="정렬" kind="filter" :items="sortItems" />
+      <TabNav v-if="tab === 'place'" label="보기 방식" kind="filter" :items="viewItems" />
+    </div>
 
     <LoadState
       :loading="!result"
@@ -216,14 +234,17 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
   gap: 16px;
   padding-block: 32px 64px;
 }
-.place-filters {
-  justify-content: space-between;
+.filter-group {
+  display: grid;
+  gap: 8px;
+}
+.search {
+  flex: 1 1 280px;
+  max-width: 480px;
+  margin-right: auto;
+  flex-wrap: nowrap;
 }
 .search input {
   flex: 1;
-  min-width: 160px;
-}
-.search .btn {
-  margin-left: auto;
 }
 </style>
