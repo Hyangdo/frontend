@@ -78,12 +78,12 @@ describe("라우터 접근 제어", () => {
     await router.isReady();
     await vi.dynamicImportSettled();
 
-    expect(wrapper.find("nav").text()).toBe("랭킹나만의 길 만들기게시판공지");
+    expect(wrapper.find("nav").text()).toBe("나의 공간랭킹나만의 길 만들기게시판공지");
     expect(wrapper.text()).toContain("로그인");
     expect(wrapper.find("main").text()).toContain("인기 길");
   });
 
-  it("로그인하면 닉네임을 눌러 나의 공간·내 정보·로그아웃 메뉴를 열고, Esc로 닫는다", async () => {
+  it("로그인하면 닉네임을 눌러 내 정보·로그아웃 메뉴를 열고, Esc로 닫는다", async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     signIn("USER");
@@ -100,11 +100,7 @@ describe("라우터 접근 제어", () => {
     await button.trigger("click");
     expect(button.attributes("aria-expanded")).toBe("true");
     expect(menu.isVisible()).toBe(true);
-    expect(menu.findAll("a, button").map((item) => item.text())).toEqual([
-      "나의 공간",
-      "내 정보",
-      "로그아웃",
-    ]);
+    expect(menu.findAll("a, button").map((item) => item.text())).toEqual(["내 정보", "로그아웃"]);
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await flushPromises();

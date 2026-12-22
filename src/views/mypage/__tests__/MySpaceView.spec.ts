@@ -69,7 +69,7 @@ it("탭과 페이지를 주소에서 읽어 해당 목록을 불러온다", asyn
   expect(listFreePosts).toHaveBeenCalledWith({ page: 2, mine: true }, expect.anything());
   expect(w.text()).toContain("아직 작성한 글이 없습니다.");
 
-  const place = w.findAll(".tabs a").find((a) => a.text() === "내가 작성한 장소")!;
+  const place = w.findAll(".tabs a").find((a) => a.text() === "장소")!;
   expect(place.attributes("href")).toBe("/my?tab=place");
   await router.push(place.attributes("href")!);
   await flushPromises();
