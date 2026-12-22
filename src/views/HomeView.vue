@@ -257,13 +257,13 @@ void loadStories();
 
 <template>
   <div class="home">
-    <section v-if="coursesFailed || !courses?.length" class="wrap block">
+    <!-- 불러오지 못했거나 길이 하나도 없을 때의 대신 칸 -->
+    <section v-if="coursesFailed || courses?.length === 0" class="wrap block">
       <h2>추천하는 길</h2>
       <div v-if="coursesFailed" class="card">
         <p role="alert">인기 길을 불러오지 못했습니다.</p>
         <button type="button" @click="loadCourses">다시 시도</button>
       </div>
-      <p v-else-if="!courses" role="status">인기 길을 불러오는 중…</p>
       <div v-else class="card empty">
         <p>첫 길을 만들어 보세요.</p>
         <RouterLink class="btn pri" :to="{ name: 'course-maker' }">길 만들기</RouterLink>
@@ -314,6 +314,7 @@ void loadStories();
             photo-pins
             drift
             :highlight="highlight"
+            :prefetch="courses.filter((_, index) => index !== selected).map((c) => c.items)"
             @stop="pick"
           />
         </div>
@@ -398,6 +399,11 @@ void loadStories();
             >이 길 상세 보기 <ArrowIcon
           /></RouterLink>
         </footer>
+      </div>
+      <!-- 길을 불러오는 동안에도 히어로 자리(상단바 아래 한 화면)를 비워 둔다.
+           작은 대신 칸을 그렸다가 히어로가 생기면 아래 구역이 화면 밖으로 밀려나 화면이 쪼그라들었다 펴진다. -->
+      <div v-else class="stage pending">
+        <p role="status">인기 길을 불러오는 중…</p>
       </div>
     </section>
 
@@ -507,6 +513,14 @@ void loadStories();
   grid-template-rows: auto 1fr auto;
   height: calc(100vh - var(--header-height));
   overflow: hidden;
+}
+/* 길을 불러오는 동안 비워 둔 히어로 자리. 오래 걸리면 가운데에 불러오는 중이 보인다 */
+.stage.pending {
+  place-items: center;
+}
+.stage.pending p {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 /* 뒤에 화면 가득 깔린 지도 */
 .backdrop {
