@@ -5,7 +5,7 @@ import { listCourses } from "@/api/courses";
 import { listFreePosts } from "@/api/freePosts";
 import { listPlacePosts } from "@/api/placePosts";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { signIn } from "@/test/helpers";
 import MySpaceView from "../MySpaceView.vue";
 
 vi.mock("@/api/courses", () => ({ listCourses: vi.fn() }));
@@ -19,14 +19,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
   setActivePinia(createPinia());
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = {
-    memberId: 1,
-    loginId: "gumi01",
-    nickname: "금오산지기",
-    role: "USER",
-  };
+  signIn({ loginId: "gumi01", nickname: "금오산지기" });
   vi.mocked(listCourses).mockResolvedValue(empty);
   vi.mocked(listPlacePosts).mockResolvedValue(empty);
   vi.mocked(listFreePosts).mockResolvedValue(empty);

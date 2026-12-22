@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import { deleteNotice, getNotice, listNotices, updateNotice } from "@/api/notices";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { apiError, signIn } from "@/test/helpers";
 import Detail from "../NoticeDetailView.vue";
 import Form from "../NoticeFormView.vue";
 import List from "../NoticeListView.vue";
@@ -27,12 +26,6 @@ const notice = {
 
 const global = { plugins: [router] };
 
-function signIn(role: "USER" | "ADMIN") {
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = { memberId: 1, loginId: "tester", nickname: "여행자", role };
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
@@ -50,7 +43,7 @@ describe("공지", () => {
     expect(visitor.text()).toContain("서비스 점검 안내");
     expect(visitor.text()).not.toContain("공지 쓰기");
 
-    signIn("ADMIN");
+    signIn({ role: "ADMIN" });
     const admin = mount(List, { global });
     await flushPromises();
     expect(admin.text()).toContain("공지 쓰기");
@@ -58,12 +51,12 @@ describe("공지", () => {
 
   it("상세의 수정·삭제는 운영자에게만 보이고, 삭제하면 목록으로 간다", async () => {
     await router.push("/notices/3");
-    signIn("USER");
+    signIn({ role: "USER" });
     const user = mount(Detail, { global });
     await flushPromises();
     expect(user.text()).not.toContain("삭제");
 
-    signIn("ADMIN");
+    signIn({ role: "ADMIN" });
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const admin = mount(Detail, { global });
     await flushPromises();
@@ -77,16 +70,7 @@ describe("공지", () => {
   });
 
   it("없는 공지면 찾을 수 없다고 안내한다", async () => {
-    const headers = new AxiosHeaders();
-    vi.mocked(getNotice).mockRejectedValue(
-      new AxiosError("error", "404", { headers }, null, {
-        status: 404,
-        statusText: "",
-        headers,
-        config: { headers },
-        data: { code: "NOT_FOUND", message: "없음" },
-      }),
-    );
+    vi.mocked(getNotice).mockRejectedValue(apiError(404, "NOT_FOUND", "없음"));
     await router.push("/notices/99");
     const w = mount(Detail, { global });
     await flushPromises();
@@ -94,7 +78,7 @@ describe("공지", () => {
   });
 
   it("수정 화면은 기존 값을 채우고, 저장하면 상세로 간다", async () => {
-    signIn("ADMIN");
+    signIn({ role: "ADMIN" });
     vi.mocked(updateNotice).mockResolvedValue({ ...notice, title: "점검 일정 변경" });
     await router.push("/notices/3/edit");
     const w = mount(Form, { global });

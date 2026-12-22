@@ -29,7 +29,17 @@ onMounted(async () => {
       emit("select", { lat: latLng.getLat(), lng: latLng.getLng() });
     maps.event.addListener(map, "click", click);
     const pins: Pin[] = [];
-    const colors = ["#1d4f91", "#b13825", "#14704b", "#7543a3", "#995000", "#006978", "#a32161"];
+    // 일차별 색은 main.css의 --pin-1 ~ --pin-7을 따른다. 변수를 못 읽으면 기본값을 쓴다.
+    const css = getComputedStyle(document.documentElement);
+    const colors = [
+      "#1d4f91",
+      "#b13825",
+      "#14704b",
+      "#7543a3",
+      "#995000",
+      "#006978",
+      "#a32161",
+    ].map((fallback, i) => css.getPropertyValue(`--pin-${i + 1}`).trim() || fallback);
     const clear = () => pins.splice(0).forEach((pin) => pin.setMap(null));
     const stopCenter = watch(
       () => props.center,
@@ -117,6 +127,10 @@ onBeforeUnmount(() => {
     v-else
     ref="element"
     aria-label="방문 순서 지도"
-    style="height: var(--map-height, 340px); background: var(--sea); border-radius: 14px"
+    style="
+      height: var(--map-height, 340px);
+      background: var(--sea);
+      border-radius: var(--radius-lg);
+    "
   ></div>
 </template>

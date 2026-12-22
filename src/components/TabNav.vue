@@ -29,7 +29,7 @@ withDefaults(
 a {
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--ink);
   text-decoration: none;

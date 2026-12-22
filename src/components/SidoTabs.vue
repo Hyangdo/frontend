@@ -34,7 +34,7 @@ nav {
 a {
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   background: var(--card);
 }

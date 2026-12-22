@@ -219,10 +219,8 @@ textarea {
 p {
   margin: 0;
 }
-.error,
 [role="alert"] {
-  color: var(--acc);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .end {
   justify-content: flex-end;

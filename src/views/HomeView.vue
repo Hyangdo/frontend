@@ -270,9 +270,6 @@ h2 {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-[role="alert"] {
-  color: var(--acc);
-}
 @media (max-width: 800px) {
   .route,
   .places {

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import * as authApi from "@/api/auth";
 import * as membersApi from "@/api/members";
 import router from "@/router";
+import { apiError } from "@/test/helpers";
 import LoginView from "../LoginView.vue";
 import SignupView from "../SignupView.vue";
 
@@ -12,17 +12,6 @@ vi.mock("@/api/auth", () => ({ login: vi.fn(), logout: vi.fn() }));
 vi.mock("@/api/members", () => ({ checkLoginId: vi.fn(), signup: vi.fn() }));
 
 window.scrollTo = vi.fn();
-
-function apiError(status: number, code: string) {
-  const headers = new AxiosHeaders();
-  return new AxiosError("error", String(status), { headers }, null, {
-    status,
-    statusText: "",
-    headers,
-    config: { headers },
-    data: { code, message: "서버 메시지" },
-  });
-}
 
 function mountView(component: typeof LoginView) {
   return mount(component, { global: { plugins: [router] } });

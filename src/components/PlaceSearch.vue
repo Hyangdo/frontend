@@ -96,6 +96,6 @@ li button:hover {
 }
 [role="alert"] {
   color: var(--acc);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 </style>

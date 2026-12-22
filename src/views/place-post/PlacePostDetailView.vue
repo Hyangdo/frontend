@@ -207,9 +207,6 @@ h1 {
   margin-block: 0 32px;
   white-space: pre-wrap;
 }
-[role="alert"] {
-  color: var(--acc);
-}
 @media (max-width: 800px) {
   .actions {
     margin-left: 0;

@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { createCourse, getCourse, updateCourse, type CourseDetail } from "@/api/courses";
 import { getPlacePost, type PlacePostDetail } from "@/api/placePosts";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { signIn } from "@/test/helpers";
 import Maker from "../CourseMakerView.vue";
 
 vi.mock("@/api/courses", () => ({
@@ -67,14 +67,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
   setActivePinia(createPinia());
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = {
-    memberId: 1,
-    loginId: "tester",
-    nickname: "여행자",
-    role: "USER",
-  };
+  signIn();
   vi.mocked(getPlacePost).mockResolvedValue(post);
 });
 

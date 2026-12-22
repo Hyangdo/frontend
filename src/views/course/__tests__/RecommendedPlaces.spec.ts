@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { createCourse } from "@/api/courses";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { signIn } from "@/test/helpers";
 import Maker from "../CourseMakerView.vue";
 
 vi.mock("@/api/courses", () => ({ createCourse: vi.fn(), getCourse: vi.fn() }));
@@ -30,9 +30,7 @@ beforeEach(async () => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
   setActivePinia(createPinia());
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = { memberId: 1, loginId: "t", nickname: "여행자", role: "USER" };
+  signIn({ loginId: "t" });
   await router.push("/course-maker");
 });
 

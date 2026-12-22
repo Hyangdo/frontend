@@ -172,17 +172,9 @@ label {
   flex: none;
 }
 
-.error,
 .ok {
   margin: 0;
-  font-size: 14px;
-}
-
-.error {
-  color: var(--acc);
-}
-
-.ok {
+  font-size: var(--text-sm);
   color: var(--ind);
 }
 

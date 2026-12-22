@@ -1,19 +1,10 @@
 import { expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { defineComponent, h, ref } from "vue";
 import { useResource } from "../useResource";
+import { apiError } from "@/test/helpers";
 
-function notFoundError() {
-  const headers = new AxiosHeaders();
-  return new AxiosError("error", "404", { headers }, null, {
-    status: 404,
-    statusText: "",
-    headers,
-    config: { headers },
-    data: { code: "NOT_FOUND", message: "없음" },
-  });
-}
+const notFoundError = () => apiError(404, "NOT_FOUND", "없음");
 
 /** 컴포저블을 컴포넌트 안에서 돌리고 결과를 꺼낸다. */
 function run<T>(id: () => unknown, load: (id: number, signal: AbortSignal) => Promise<T>) {

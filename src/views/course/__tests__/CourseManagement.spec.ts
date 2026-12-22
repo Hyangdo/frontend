@@ -1,7 +1,6 @@
 import { beforeEach, it, expect, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { useAuthStore } from "@/stores/auth";
 import {
   createCourse,
   getCourse,
@@ -15,6 +14,7 @@ import Detail from "../CourseDetailView.vue";
 import Maker from "../CourseMakerView.vue";
 import List from "@/views/board/BoardView.vue";
 import router from "@/router";
+import { signIn } from "@/test/helpers";
 
 vi.mock("@/api/courses", () => ({
   createCourse: vi.fn(),
@@ -51,11 +51,6 @@ const data: CourseDetail = {
   ],
 };
 const global = { plugins: [router], stubs: { KakaoMap: true } };
-function signIn(id: number, role: "ADMIN" | "USER" = "USER") {
-  const auth = useAuthStore();
-  auth.token = "test";
-  auth.member = { memberId: id, nickname: "여행자", role, loginId: "tester" };
-}
 beforeEach(async () => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
@@ -74,7 +69,7 @@ it("비회원은 좋아요를 누르면 로그인 후 돌아올 경로를 보낸
   w.unmount();
 });
 it("운영자는 공개 길 삭제만 가능하며 취소하면 요청하지 않는다", async () => {
-  signIn(2, "ADMIN");
+  signIn({ memberId: 2, role: "ADMIN" });
   const w = mount(Detail, { global });
   await flushPromises();
   expect(w.text()).not.toContain("수정");
@@ -90,7 +85,7 @@ it("운영자는 공개 길 삭제만 가능하며 취소하면 요청하지 않
   w.unmount();
 });
 it("좋아요 요청이 끝날 때까지 버튼을 잠그고 응답의 수를 표시한다", async () => {
-  signIn(2);
+  signIn({ memberId: 2 });
   const w = mount(Detail, { global });
   await flushPromises();
   let finish!: (v: { liked: boolean; likeCount: number }) => void;
@@ -110,7 +105,7 @@ it("좋아요 요청이 끝날 때까지 버튼을 잠그고 응답의 수를 �
   w.unmount();
 });
 it("작성자 수정 화면에서 기존 일차와 상세 입력을 유지해 갱신한다", async () => {
-  signIn(1);
+  signIn({ memberId: 1 });
   vi.mocked(updateCourse).mockResolvedValue(data);
   const w = mount(Maker, { global, props: { editId: "7" } });
   await flushPromises();
@@ -124,7 +119,7 @@ it("작성자 수정 화면에서 기존 일차와 상세 입력을 유지해 �
   w.unmount();
 });
 it("다른 회원의 길을 따라 하면 새 길로 등록하고 원래 길은 고치지 않는다", async () => {
-  signIn(2);
+  signIn({ memberId: 2 });
   vi.mocked(createCourse).mockResolvedValue(8);
   const w = mount(Maker, { global, props: { copyFrom: "7" } });
   await flushPromises();
@@ -145,7 +140,7 @@ it("다른 회원의 길을 따라 하면 새 길로 등록하고 원래 길은 
   w.unmount();
 });
 it("다른 회원의 수정 화면은 입력을 막는다", async () => {
-  signIn(2);
+  signIn({ memberId: 2 });
   const w = mount(Maker, { global, props: { editId: "7" } });
   await flushPromises();
   expect(w.text()).toContain("작성자만");

@@ -22,9 +22,3 @@ defineEmits<{ retry: [] }>();
     <slot />
   </template>
 </template>
-
-<style scoped>
-[role="alert"] {
-  color: var(--acc);
-}
-</style>

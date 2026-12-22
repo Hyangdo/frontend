@@ -221,9 +221,6 @@ section {
   margin-top: 5px;
   white-space: pre-wrap;
 }
-[role="alert"] {
-  color: var(--acc);
-}
 @media (max-width: 800px) {
   .layout {
     grid-template-columns: 1fr;

@@ -92,7 +92,7 @@ a,
   min-height: 40px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   font-weight: 500;
 }

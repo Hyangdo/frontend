@@ -94,19 +94,14 @@ defineExpose({ commitTag });
 label {
   display: block;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 label input,
 label select {
   display: block;
   margin-top: 5px;
   font-weight: 400;
-  font-size: 16px;
-}
-small:not(:empty) {
-  display: block;
-  color: var(--acc);
-  margin-top: 6px;
+  font-size: var(--text-md);
 }
 .chip {
   margin-top: 8px;
