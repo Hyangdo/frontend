@@ -9,6 +9,7 @@ import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/cou
 import { toApiError } from "@/api/http";
 import { getPlacePost } from "@/api/placePosts";
 import { useItinerary, domestic, MAX_DAYS, MAX_PLACES } from "./useItinerary";
+import AiRecommendPanel from "./AiRecommendPanel.vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -124,6 +125,14 @@ async function addPostPlace(signal?: AbortSignal) {
     if (!signal?.aborted) message.value = "장소 추천 글을 불러오지 못해 장소를 담지 못했습니다.";
   }
 }
+const aiOpen = ref(false);
+function applyAi(result: NewCourse["items"]) {
+  load(result);
+  selection.value = undefined;
+  name.value = "";
+  errors.value = {};
+  if (result[0]) focus(result[0]);
+}
 function select(p: Point) {
   if (saving.value || full.value) return;
   selection.value = domestic(p) ? p : undefined;
@@ -224,6 +233,9 @@ async function save() {
       <header class="row">
         <h1>{{ editId ? "길 수정" : "길 만들기" }}</h1>
         <span class="muted">{{ days.length }}일 · {{ stops.length }} / {{ MAX_PLACES }}곳</span>
+        <button type="button" :aria-expanded="aiOpen" @click="aiOpen = !aiOpen">
+          AI 추천 받기
+        </button>
         <button class="pri" type="submit">
           {{ saving ? "저장 중…" : editId ? "수정 저장" : "길 저장" }}
         </button>
@@ -275,6 +287,13 @@ async function save() {
           </div>
         </div>
       </div>
+      <AiRecommendPanel
+        v-if="aiOpen"
+        :sido-code="sido"
+        :days="days.length"
+        :has-places="stops.length > 0"
+        @apply="applyAi"
+      />
       <div class="workspace">
         <section class="map">
           <KakaoMap :center="center" :points="stops" :selection="selection" @select="select" />
@@ -415,7 +434,7 @@ h2 {
 header {
   margin-bottom: 22px;
 }
-header button,
+header button:first-of-type,
 h2 + button {
   margin-left: auto;
 }
