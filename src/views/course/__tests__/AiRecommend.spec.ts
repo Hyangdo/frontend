@@ -115,3 +115,42 @@ it("AI에 연결할 수 없으면 안내하고 편집 중이던 내용은 그대
   expect((w.get(".meta input").element as HTMLInputElement).value).toBe("내 길");
   w.unmount();
 });
+
+it("담은 장소가 있으면 AI를 부르기 전에 묻고, 취소하면 부르지 않는다. 일차 수는 창에서 고른다", async () => {
+  vi.mocked(recommendCourse).mockResolvedValue(structuredClone(result));
+  const w = await openPanel();
+  await w.get(".meta select").setValue("47");
+  w.getComponent({ name: "KakaoMap" }).vm.$emit("select", { lat: 36.1, lng: 128.3 });
+  await w.get('[aria-label="장소 이름"]').setValue("구미역");
+  await w.get(".add").trigger("click");
+  await w.get("textarea[name=prompt]").setValue("조용한 곳");
+  await w.get("select[name=days]").setValue("3");
+
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  const ask = () =>
+    w
+      .findAll("button")
+      .find((b) => b.text() === "추천 받기")!
+      .trigger("click");
+  await ask();
+  await flushPromises();
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(recommendCourse).not.toHaveBeenCalled();
+
+  await ask();
+  await flushPromises();
+  expect(recommendCourse).toHaveBeenCalledWith({ sidoCode: "47", days: 3, prompt: "조용한 곳" });
+
+  // 추천받은 뒤 직접 고쳤으면 다시 추천 전에 한 번 묻는다.
+  confirm.mockClear();
+  await w.get("article textarea").setValue("내가 쓴 메모");
+  await w.get("textarea[name=prompt]").setValue("맛집 위주로");
+  await w
+    .findAll("button")
+    .find((b) => b.text() === "다시 추천")!
+    .trigger("click");
+  await flushPromises();
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(confirm.mock.calls[0]?.[0]).toContain("직접 고친");
+  w.unmount();
+});

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { recommendCourse, type AiCourseResponse } from "@/api/ai";
 import { toApiError } from "@/api/http";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
-// 길 만들기의 ‘AI 추천 받기’ 입력 창. 시·도와 일차 수는 길 만들기에서 고른 값을 쓴다.
+// 길 만들기의 ‘AI 추천 받기’ 입력 창. 시·도는 길 만들기에서 고른 값을 쓰고, 일차 수는 여기서 고른다.
 const props = defineProps<{
   sidoCode?: SidoCode;
   days: number;
   /** 지금 길에 담긴 장소. 다시 추천받을 때 함께 보낸다. */
   places: { dayNo: number; placeName: string }[];
+  /** 추천받은 뒤 장소를 직접 고쳤다. 다시 추천받으면 고친 내용이 바뀐다. */
+  edited?: boolean;
 }>();
 const emit = defineEmits<{ apply: [result: AiCourseResponse] }>();
 
@@ -24,6 +26,14 @@ const loading = ref(false);
 const error = ref("");
 const promptError = ref("");
 const comment = ref("");
+/** 며칠 일정으로 받을지. 길의 일차 수가 바뀌면 따라간다. */
+const dayCount = ref(props.days);
+watch(
+  () => props.days,
+  (days) => {
+    dayCount.value = days;
+  },
+);
 
 async function request() {
   if (!props.sidoCode) {
@@ -34,24 +44,27 @@ async function request() {
     promptError.value = "여행 조건을 입력해 주세요.";
     return;
   }
+  // 한 번 추천받은 뒤에는 지금 길을 함께 보내 고쳐 달라고 한다.
+  const refining = comment.value !== "" && props.places.length > 0;
+  // 바뀌는 내용이 있으면 AI를 부르기 전에 묻는다. 기다린 뒤에 취소하지 않게 한다.
+  if (
+    refining
+      ? props.edited &&
+        !window.confirm("직접 고친 장소, 시간, 메모가 추천 결과로 바뀝니다. 다시 추천받을까요?")
+      : props.places.length > 0 &&
+        !window.confirm("추천 결과로 장소 목록을 바꿉니다. 지금 담은 장소는 사라집니다. 받을까요?")
+  )
+    return;
   loading.value = true;
   error.value = "";
   promptError.value = "";
   try {
-    // 한 번 추천받은 뒤에는 지금 길을 함께 보내 고쳐 달라고 한다.
-    const refining = comment.value !== "" && props.places.length > 0;
     const result = await recommendCourse({
       sidoCode: props.sidoCode,
-      days: props.days,
+      days: dayCount.value,
       prompt: prompt.value.trim(),
       ...(refining && { previousItems: props.places }),
     });
-    if (
-      !refining &&
-      props.places.length > 0 &&
-      !window.confirm("추천 결과로 장소 목록을 바꿀까요? 지금 담은 장소는 사라집니다.")
-    )
-      return;
     comment.value = result.comment;
     prompt.value = "";
     emit("apply", result);
@@ -72,9 +85,15 @@ async function request() {
 <template>
   <div class="card ai">
     <p class="muted">
-      {{ sidoCode ? SIDO[sidoCode] : "시·도 미선택" }} · {{ days }}일 일정으로 그 시·도의 장소 추천
-      글 안에서 골라 드려요.
+      {{ sidoCode ? SIDO[sidoCode] : "시·도를 먼저 골라 주세요" }}의 장소 추천 글 안에서 골라 일정을
+      짜 드려요.
     </p>
+    <label class="days">
+      며칠 일정
+      <select v-model.number="dayCount" name="days" :disabled="loading">
+        <option v-for="n in 7" :key="n" :value="n">{{ n }}일</option>
+      </select>
+    </label>
     <label>
       여행 조건
       <textarea
@@ -121,6 +140,9 @@ label {
 }
 .row {
   justify-content: flex-end;
+}
+.days select {
+  max-width: 140px;
 }
 .comment p {
   margin-top: 4px;
