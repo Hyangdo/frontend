@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 
 declare module "vue-router" {
@@ -16,14 +16,22 @@ declare module "vue-router" {
   }
 }
 
+/** 어느 한쪽이 부모 화면 위에 뜨는 화면(자식 경로)인지 */
+const overlay = (to: RouteLocationNormalized, from: RouteLocationNormalized) =>
+  to.matched.length > 1 || from.matched.length > 1;
+
 // 화면 ID와 경로는 specs/06_화면_설계서.md의 화면 목록을 따른다.
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   // 뒤로 가면 보던 위치로, 다른 화면이나 다른 쪽으로 가면 맨 위로 간다.
   // 같은 화면에서 탭이나 필터만 바꿀 때는 보던 위치를 유지한다.
+  // 목록 위에 뜨는 팝업(공지 상세)을 열고 닫을 때도 보던 위치를 유지한다.
   scrollBehavior: (to, from, savedPosition) =>
     savedPosition ??
-    (to.path === from.path && to.query.page === from.query.page ? false : { top: 0 }),
+    ((to.path === from.path || (overlay(to, from) && to.matched[0] === from.matched[0])) &&
+    to.query.page === from.query.page
+      ? false
+      : { top: 0 }),
   routes: [
     // SCR-01
     {
@@ -107,19 +115,20 @@ const router = createRouter({
       component: () => import("@/views/free/FreePostFormView.vue"),
       meta: { title: "자유게시판 글 작성·수정", requiresAuth: true },
     },
-    // SCR-10
+    // SCR-10. 공지 상세(SCR-11)는 목록 위에 팝업으로 뜬다. 주소는 따로 있어 바로 열 수 있다.
     {
       path: "/notices",
       name: "notice-list",
       component: () => import("@/views/notice/NoticeListView.vue"),
       meta: { title: "공지 목록" },
-    },
-    // SCR-11
-    {
-      path: "/notices/:id",
-      name: "notice-detail",
-      component: () => import("@/views/notice/NoticeDetailView.vue"),
-      meta: { title: "공지 상세" },
+      children: [
+        {
+          path: ":id",
+          name: "notice-detail",
+          component: () => import("@/views/notice/NoticeDetailView.vue"),
+          meta: { title: "공지 상세" },
+        },
+      ],
     },
     // SCR-12
     {
