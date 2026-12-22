@@ -2,6 +2,12 @@ export interface Point {
   lat: number;
   lng: number;
 }
+/** 이름이 보이고 누를 수 있는 핀 */
+export interface Marker extends Point {
+  key: number;
+  label: string;
+  active?: boolean;
+}
 export interface Stop extends Point {
   dayNo?: number;
   visitOrder?: number;
@@ -53,8 +59,10 @@ interface Maps {
   CustomOverlay: new (options: {
     map: MapView;
     position: Coordinate;
-    content: string;
+    content: string | HTMLElement;
     yAnchor: number;
+    /** true면 핀을 눌러도 지도의 click이 생기지 않는다. */
+    clickable?: boolean;
   }) => Pin;
   event: {
     addListener(
