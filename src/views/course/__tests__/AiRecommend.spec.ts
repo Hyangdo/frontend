@@ -30,7 +30,7 @@ beforeEach(async () => {
 });
 
 async function openPanel() {
-  const w = mount(Maker, { global: { plugins: [router], stubs: { KakaoMap: true } } });
+  const w = mount(Maker, { global: { plugins: [router], stubs: { BaseMap: true } } });
   await flushPromises();
   await w
     .findAll("button")
@@ -120,7 +120,7 @@ it("담은 장소가 있으면 AI를 부르기 전에 묻고, 취소하면 부�
   vi.mocked(recommendCourse).mockResolvedValue(structuredClone(result));
   const w = await openPanel();
   await w.get(".meta select").setValue("47");
-  w.getComponent({ name: "KakaoMap" }).vm.$emit("select", { lat: 36.1, lng: 128.3 });
+  w.getComponent({ name: "BaseMap" }).vm.$emit("select", { lat: 36.1, lng: 128.3 });
   await w.get('[aria-label="장소 이름"]').setValue("구미역");
   await w.get(".add").trigger("click");
   await w.get("textarea[name=prompt]").setValue("조용한 곳");

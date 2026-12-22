@@ -14,7 +14,7 @@ import { CATEGORY_LABELS } from "@/api/types";
 import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import EntryCard from "@/components/EntryCard.vue";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 import { useAuthStore } from "@/stores/auth";
@@ -195,7 +195,7 @@ async function openCart() {
             >카카오맵에서 길찾기</a
           >
         </div>
-        <KakaoMap v-if="point" :center="point" :points="[]" :selection="point" />
+        <BaseMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
 
       <section v-if="relatedCourses.length" class="related" aria-label="이 장소가 담긴 길">

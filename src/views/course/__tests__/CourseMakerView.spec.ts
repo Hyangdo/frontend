@@ -11,10 +11,10 @@ vi.mock("vue-router", () => ({
 vi.mock("@/api/courses", () => ({ createCourse: vi.fn() }));
 
 it("저장 오류가 난 일차를 열고 입력을 보존한 뒤 다시 저장한다", async () => {
-  const wrapper = mount(CourseMakerView, { global: { stubs: { KakaoMap: true } } });
+  const wrapper = mount(CourseMakerView, { global: { stubs: { BaseMap: true } } });
   await wrapper.get(".meta input").setValue("구미 여행");
   await wrapper.get("select").setValue("47");
-  wrapper.getComponent({ name: "KakaoMap" }).vm.$emit("select", { lat: 36.1, lng: 128.3 });
+  wrapper.getComponent({ name: "BaseMap" }).vm.$emit("select", { lat: 36.1, lng: 128.3 });
   await wrapper.get('[aria-label="장소 이름"]').setValue("역");
   await wrapper.get(".add").trigger("click");
   await wrapper.get(".plan button").trigger("click");

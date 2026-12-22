@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, computed, onBeforeUnmount, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import { SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
@@ -394,7 +394,7 @@ async function save() {
       />
       <div class="workspace">
         <section class="map">
-          <KakaoMap :center="center" :points="stops" :selection="selection" @select="select" />
+          <BaseMap :center="center" :points="stops" :selection="selection" @select="select" />
           <PlaceEntry
             v-model:name="name"
             :selection="selection"

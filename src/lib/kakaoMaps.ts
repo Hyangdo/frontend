@@ -12,26 +12,6 @@ export interface Stop extends Point {
   dayNo?: number;
   visitOrder?: number;
 }
-interface Coordinate {
-  getLat(): number;
-  getLng(): number;
-}
-interface Bounds {
-  extend(point: Coordinate): void;
-}
-interface MapView {
-  setBounds(bounds: Bounds): void;
-  getCenter(): Coordinate;
-  relayout(): void;
-  setCenter(point: Coordinate): void;
-  /** 가까우면 부드럽게, 멀면 바로 옮긴다. */
-  panTo(point: Coordinate): void;
-  /** 숫자가 작을수록 확대된다. */
-  setLevel(level: number, options?: { animate?: boolean }): void;
-}
-export interface Pin {
-  setMap(map: MapView | null): void;
-}
 /** 카카오 장소 검색 결과 한 건. x는 경도, y는 위도다. */
 interface PlaceDocument {
   place_name: string;
@@ -51,35 +31,6 @@ interface Maps {
       ): void;
     };
   };
-  LatLngBounds: new () => Bounds;
-  LatLng: new (lat: number, lng: number) => Coordinate;
-  Map: new (element: HTMLElement, options: { center: Coordinate; level: number }) => MapView;
-  Polyline: new (options: {
-    map: MapView;
-    path: Coordinate[];
-    strokeColor: string;
-    strokeWeight: number;
-  }) => Pin;
-  CustomOverlay: new (options: {
-    map: MapView;
-    position: Coordinate;
-    content: string | HTMLElement;
-    yAnchor: number;
-    /** true면 핀을 눌러도 지도의 click이 생기지 않는다. */
-    clickable?: boolean;
-  }) => Pin;
-  event: {
-    addListener(
-      map: MapView,
-      event: "click",
-      listener: (event: { latLng: Coordinate }) => void,
-    ): void;
-    removeListener(
-      map: MapView,
-      event: "click",
-      listener: (event: { latLng: Coordinate }) => void,
-    ): void;
-  };
 }
 
 declare global {
@@ -89,6 +40,7 @@ declare global {
 }
 let loading: Promise<Maps> | undefined;
 
+// 지도는 BaseMap(MapLibre)이 그린다. 카카오 SDK는 장소 검색(services)에만 쓴다.
 // 여러 화면에서 같은 SDK를 공유하고 실패한 경우 다음 진입 때 다시 시도한다.
 export function loadMaps(): Promise<Maps> {
   if (loading) return loading;

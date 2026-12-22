@@ -61,7 +61,7 @@ const course: CourseDetail = {
   ],
 };
 
-const global = { plugins: [router], stubs: { KakaoMap: true } };
+const global = { plugins: [router], stubs: { BaseMap: true } };
 
 beforeEach(() => {
   vi.resetAllMocks();

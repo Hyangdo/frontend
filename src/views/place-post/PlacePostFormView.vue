@@ -11,7 +11,7 @@ import {
   type PlacePostInput,
 } from "@/api/placePosts";
 import { CATEGORY_LABELS, type Category } from "@/api/types";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import PlaceSearch from "@/components/PlaceSearch.vue";
 import { SIDO, SIDO_CENTERS, SIDO_ORDER, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
@@ -207,7 +207,7 @@ async function submit() {
           >(위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }})</template
         >
       </p>
-      <KakaoMap :center="center" :points="[]" :selection="point" @select="select" />
+      <BaseMap :center="center" :points="[]" :selection="point" @select="select" />
       <p v-if="fieldErrors.lat || fieldErrors.lng" class="error">
         {{ fieldErrors.lat || fieldErrors.lng }}
       </p>

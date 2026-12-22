@@ -50,7 +50,7 @@ const data: CourseDetail = {
     },
   ],
 };
-const global = { plugins: [router], stubs: { KakaoMap: true } };
+const global = { plugins: [router], stubs: { BaseMap: true } };
 beforeEach(async () => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();

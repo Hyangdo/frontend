@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import type { PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 
@@ -37,7 +37,7 @@ watch(
 
 <template>
   <div v-if="posts.length" class="place-map">
-    <KakaoMap :center="posts[0]!" :points="[]" :markers="markers" @pick="selectedId = $event" />
+    <BaseMap :center="posts[0]!" :points="[]" :markers="markers" @pick="selectedId = $event" />
     <aside v-if="selected" class="card preview" aria-live="polite">
       <span class="row">
         <span class="chip">{{ CATEGORY_LABELS[selected.category] }}</span>
