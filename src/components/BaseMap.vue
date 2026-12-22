@@ -1,3 +1,14 @@
+<script lang="ts">
+import type { Map as MapLibreMap } from "maplibre-gl";
+
+// 모든 화면이 돌려쓰는 지도 하나. 지도를 담은 holder를 쓰는 화면의 자리로 옮겨 붙인다.
+const pool: { map?: MapLibreMap; holder?: HTMLDivElement; theme?: string; busy: boolean } = {
+  busy: false,
+};
+/** 스타일을 다 불러온 지도. load는 한 번만 생기므로 다시 쓸 때는 여기서 확인한다. */
+const loaded = new WeakSet<MapLibreMap>();
+</script>
+
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { GeoJSONSource } from "maplibre-gl";
@@ -26,6 +37,16 @@ const emit = defineEmits<{ select: [point: Point]; pick: [key: number] }>();
 const BEARING = -15;
 /** 한 곳만 볼 때의 확대 정도 */
 const SPOT_ZOOM = 14;
+const GESTURES = [
+  "scrollZoom",
+  "boxZoom",
+  "dragRotate",
+  "dragPan",
+  "keyboard",
+  "doubleClickZoom",
+  "touchZoomRotate",
+  "touchPitch",
+] as const;
 const element = ref<HTMLDivElement>();
 const failed = ref(false);
 /** 첫 지도 그림까지 그린 뒤에 지도를 드러낸다. */
@@ -39,6 +60,7 @@ onMounted(async () => {
       loadMapStyle(),
     ]);
     if (!element.value) return;
+    const frame = element.value;
 
     const at = (p: Point): [number, number] => [p.lng, p.lat];
     const boundsOf = (points: Point[]) => {
@@ -48,30 +70,56 @@ onMounted(async () => {
     };
     // 길을 구경하는 지도는 많이 기울이고, 위치를 고르는 지도는 덜 기울여 누르기 쉽게 한다.
     const pitch = props.fitRoute ? 55 : 35;
-    const map = new Map({
-      container: element.value,
-      style,
-      pitch,
-      bearing: BEARING,
-      interactive: !props.preview,
-      attributionControl: false,
-      ...(props.fitRoute && props.points.length > 1
+    const camera =
+      props.fitRoute && props.points.length > 1
         ? { bounds: boundsOf(props.points), fitBoundsOptions: { padding: 60 } }
-        : { center: at(props.center), zoom: SPOT_ZOOM }),
-    });
-    dispose = () => map.remove();
-    if (!props.preview)
-      map.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
-    map.on("click", ({ lngLat }) => emit("select", { lat: lngLat.lat, lng: lngLat.lng }));
+        : { center: at(props.center), zoom: SPOT_ZOOM };
+
+    // 화면을 옮길 때마다 지도를 새로 만들지 않고, 한 번 만든 지도를 이 자리로 옮겨 와 다시 쓴다.
+    // 다른 지도가 아직 쓰고 있거나 테마가 바뀐 때에는 새로 만든다.
+    const theme = document.documentElement.dataset.theme;
+    const reuse = !pool.busy;
+    if (reuse && pool.map && pool.theme !== theme) {
+      pool.map.remove();
+      pool.map = undefined;
+    }
+    const recycled = reuse && pool.map;
+    const holder = recycled ? pool.holder! : document.createElement("div");
+    holder.style.cssText = "width:100%;height:100%";
+    frame.append(holder);
+    const map =
+      recycled ||
+      new Map({
+        container: holder,
+        style,
+        pitch,
+        bearing: BEARING,
+        attributionControl: false,
+        ...camera,
+      });
+    if (reuse) Object.assign(pool, { map, holder, theme, busy: true });
+    if (recycled) {
+      map.resize();
+      if (camera.bounds)
+        map.fitBounds(camera.bounds, { padding: 60, pitch, bearing: BEARING, duration: 0 });
+      else map.jumpTo({ ...camera, pitch, bearing: BEARING });
+    }
+    for (const gesture of GESTURES) map[gesture][props.preview ? "disable" : "enable"]();
 
     // 스타일을 불러오기 전에 난 오류는 지도를 못 그린 것으로 본다.
-    let loaded = false;
-    map.on("error", () => {
-      if (!loaded) failed.value = true;
-    });
+    const fail = () => {
+      if (!loaded.has(map)) failed.value = true;
+    };
+    map.on("error", fail);
 
-    map.on("load", () => {
-      loaded = true;
+    const start = () => {
+      loaded.add(map);
+      const click = ({ lngLat }: { lngLat: { lat: number; lng: number } }) =>
+        emit("select", { lat: lngLat.lat, lng: lngLat.lng });
+      map.on("click", click);
+      const controls = props.preview ? undefined : new NavigationControl({ visualizePitch: true });
+      if (controls) map.addControl(controls, "top-right");
+
       const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       /** 주어진 곳이 모두 보이게 옮겨 간다. 움직임 줄이기를 켠 기기에서는 바로 옮긴다. */
       const fit = (points: Point[]) => {
@@ -105,17 +153,19 @@ onMounted(async () => {
         "#a32161",
       ].map((fallback, i) => css.getPropertyValue(`--pin-${i + 1}`).trim() || fallback);
 
-      map.addSource("route", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addLayer({
-        id: "route",
-        type: "line",
-        source: "route",
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ["get", "color"], "line-width": 4 },
-      });
+      if (!map.getSource("route")) {
+        map.addSource("route", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "route",
+          type: "line",
+          source: "route",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["get", "color"], "line-width": 4 },
+        });
+      }
       const route = map.getSource<GeoJSONSource>("route")!;
       const pins: InstanceType<typeof Pin>[] = [];
       let drawing = new AbortController();
@@ -240,19 +290,42 @@ onMounted(async () => {
         { immediate: true },
       );
 
-      map.once("idle", () => {
+      const show = () => {
         ready.value = true;
-      });
-      dispose = () => {
+      };
+      // 처음 만든 지도는 다 그린 뒤에 드러낸다. 다시 쓰는 지도는 이미 그릴 준비가 돼 있어 바로 드러낸다.
+      const shown = recycled ? "render" : "idle";
+      map.once(shown, show);
+      map.triggerRepaint();
+      release = () => {
         drawing.abort();
         stopPoints();
         stopCenter();
         stopSpotlight();
         stopMarkers();
         stopSelection();
-        map.remove();
+        pins.splice(0).forEach((pin) => pin.remove());
+        markerPins.splice(0).forEach((pin) => pin.remove());
+        route.setData({ type: "FeatureCollection", features: [] });
+        map.off(shown, show);
+        map.off("click", click);
+        if (controls) map.removeControl(controls);
       };
-    });
+    };
+    // 지도에서 이 화면이 올린 것을 걷어 낸다. 다시 쓰는 지도는 떼어 두기만 하고, 따로 만든 지도는 지운다.
+    let release = () => {
+      map.off("load", start);
+    };
+    dispose = () => {
+      release();
+      map.off("error", fail);
+      map.stop();
+      if (!reuse) return map.remove();
+      holder.remove();
+      pool.busy = false;
+    };
+    if (loaded.has(map)) start();
+    else map.once("load", start);
   } catch {
     failed.value = true;
   }
