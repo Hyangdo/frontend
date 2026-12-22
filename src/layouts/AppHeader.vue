@@ -8,7 +8,6 @@ const route = useRoute();
 const router = useRouter();
 
 const menu = [
-  { to: { name: "home" }, label: "홈" },
   { to: { name: "ranking" }, label: "랭킹" },
   { to: { name: "course-maker" }, label: "길 만들기" },
   { to: { name: "board" }, label: "게시판" },
