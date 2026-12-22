@@ -82,6 +82,35 @@ describe("라우터 접근 제어", () => {
     expect(wrapper.text()).toContain("로그인");
     expect(wrapper.find("main").text()).toContain("인기 길");
   });
+
+  it("로그인하면 닉네임을 눌러 나의 공간·내 정보·로그아웃 메뉴를 열고, Esc로 닫는다", async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    signIn("USER");
+    await router.push("/ranking");
+    // isVisible은 문서에 붙어 있어야 숨김 여부를 바르게 본다.
+    const wrapper = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body });
+    await router.isReady();
+
+    const button = wrapper.find("button.me");
+    const menu = wrapper.find("#account-menu");
+    expect(button.text()).toContain("금오산지기");
+    expect(menu.isVisible()).toBe(false);
+
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(menu.isVisible()).toBe(true);
+    expect(menu.findAll("a, button").map((item) => item.text())).toEqual([
+      "나의 공간",
+      "내 정보",
+      "로그아웃",
+    ]);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+    expect(menu.isVisible()).toBe(false);
+    wrapper.unmount();
+  });
 });
 
 it("지역 탭은 전체와 권역 6개를 보여주고, 권역을 고르면 그 안의 시·도로 좁힐 수 있다", async () => {
