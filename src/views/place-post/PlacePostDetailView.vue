@@ -11,6 +11,7 @@ import {
   type PlacePostDetail,
 } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
+import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO } from "@/constants/sido";
@@ -171,6 +172,8 @@ async function openCart() {
         </div>
         <KakaoMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
+
+      <CommentSection target="place-posts" :id="post.postId" />
     </template>
   </article>
 </template>

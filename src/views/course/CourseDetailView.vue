@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
+import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import KakaoMap from "@/components/KakaoMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
@@ -182,6 +183,7 @@ async function act(action: "like" | "delete") {
           </section>
         </div>
       </div>
+      <CommentSection target="courses" :id="course.courseId" />
     </template>
   </article>
 </template>
