@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, RouterView, useRoute } from "vue-router";
 import { toApiError } from "@/api/http";
 import LoadState from "@/components/LoadState.vue";
 import ArrowIcon from "@/components/ArrowIcon.vue";
@@ -59,6 +59,8 @@ watch(
   },
   { immediate: true },
 );
+/** 공지를 목록 위 팝업으로 연다. 보던 쪽이 바뀌지 않게 쿼리를 그대로 가져간다. */
+const open = (id: number) => ({ name: "notice-detail", params: { id }, query: route.query });
 const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
 </script>
 
@@ -84,11 +86,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
       @retry="retry++"
     >
       <div v-if="result?.items.length" class="body">
-        <RouterLink
-          v-if="lead"
-          class="lead"
-          :to="{ name: 'notice-detail', params: { id: lead.noticeId } }"
-        >
+        <RouterLink v-if="lead" class="lead" :to="open(lead.noticeId)">
           <span class="label">새 공지 · {{ day(lead.createdAt) }}</span>
           <strong>{{ lead.title }}</strong>
           <span v-if="excerpt" class="excerpt">{{ excerpt }}</span>
@@ -96,7 +94,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
         </RouterLink>
         <ol v-if="rest.length" class="list">
           <li v-for="notice in rest" :key="notice.noticeId">
-            <RouterLink :to="{ name: 'notice-detail', params: { id: notice.noticeId } }">
+            <RouterLink :to="open(notice.noticeId)">
               <span class="label">{{ day(notice.createdAt) }}</span>
               <strong>{{ notice.title }}</strong>
               <ArrowIcon />
@@ -111,6 +109,9 @@ const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
         />
       </div>
     </LoadState>
+
+    <!-- 공지 상세: 목록 위에 뜨는 종이 한 장 -->
+    <RouterView />
   </section>
 </template>
 
