@@ -5,6 +5,7 @@ import KakaoMap from "@/components/KakaoMap.vue";
 import PlaceSearch from "@/components/PlaceSearch.vue";
 import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
+import { formatDistance, routeKm } from "@/lib/distance";
 import { useAuthStore } from "@/stores/auth";
 import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
@@ -44,6 +45,9 @@ const saving = ref(false);
 const errors = ref<Record<string, string>>({});
 const message = ref("");
 const day = computed(() => days.value[active.value]!);
+// 일차 안에서만 더한 직선 거리. 장소를 넣고 빼거나 순서를 바꾸면 다시 계산된다.
+const dayKm = computed(() => routeKm(day.value));
+const totalKm = computed(() => days.value.reduce((sum, list) => sum + routeKm(list), 0));
 const offset = computed(() =>
   days.value.slice(0, active.value).reduce((sum, list) => sum + list.length, 0),
 );
@@ -251,7 +255,13 @@ async function save() {
     <fieldset :disabled="saving">
       <header class="row">
         <h1>{{ editId ? "길 수정" : "길 만들기" }}</h1>
-        <span class="muted">{{ days.length }}일 · {{ stops.length }} / {{ MAX_PLACES }}곳</span>
+        <span class="muted"
+          >{{ days.length }}일 · {{ stops.length }} / {{ MAX_PLACES }}곳<template
+            v-if="totalKm > 0"
+          >
+            · 이동 약 {{ formatDistance(totalKm) }}</template
+          ></span
+        >
         <button type="button" :aria-expanded="aiOpen" @click="aiOpen = !aiOpen">
           AI 추천 받기
         </button>
@@ -383,6 +393,9 @@ async function save() {
               {{ d + 1 }}일차 · {{ list.length }}
             </button>
           </div>
+          <p v-if="dayKm > 0" class="muted distance">
+            {{ active + 1 }}일차 이동 거리 약 {{ formatDistance(dayKm) }} (직선 거리)
+          </p>
           <small role="alert">{{ errors.items }}</small>
           <p v-if="!day.length" class="empty">
             {{ active + 1 }}일차 첫 장소를 지도에서 골라 주세요.
@@ -501,6 +514,9 @@ label select {
 article,
 .tabs {
   margin-top: 14px;
+}
+.distance {
+  margin: 10px 0 0;
 }
 .entry p {
   margin: 0 0 10px;

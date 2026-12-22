@@ -5,6 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
 import KakaoMap from "@/components/KakaoMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
+import { formatDistance, routeKm } from "@/lib/distance";
 import { getCourse, deleteCourse, setCourseLike, type CourseDetail } from "@/api/courses";
 import { toApiError } from "@/api/http";
 
@@ -22,11 +23,13 @@ const canDelete = computed(
   () => owner.value || (auth.isAdmin && course.value?.visibility === "PUBLIC"),
 );
 const days = computed(() =>
-  [...new Set(course.value?.items.map((item) => item.dayNo))].map((day) => ({
-    day,
-    places: course.value!.items.filter((item) => item.dayNo === day),
-  })),
+  [...new Set(course.value?.items.map((item) => item.dayNo))].map((day) => {
+    const places = course.value!.items.filter((item) => item.dayNo === day);
+    return { day, places, km: routeKm(places) };
+  }),
 );
+// 일차 안에서만 더한다. 전날 마지막 장소에서 다음 날 첫 장소까지는 넣지 않는다.
+const totalKm = computed(() => days.value.reduce((sum, d) => sum + d.km, 0));
 function focus(point: Point) {
   center.value = { lat: point.lat, lng: point.lng };
 }
@@ -115,7 +118,10 @@ async function act(action: "like" | "delete") {
         <div class="row">
           <span class="muted"
             >{{ course.author.nickname }} · {{ course.createdAt.slice(0, 10) }} · 조회
-            {{ course.viewCount }}</span
+            {{ course.viewCount }}
+            <template v-if="totalKm > 0">
+              · 이동 약 {{ formatDistance(totalKm) }}(직선 거리)</template
+            ></span
           >
           <div class="row actions">
             <button :aria-pressed="course.liked" :disabled="busy" @click="act('like')">
@@ -137,8 +143,15 @@ async function act(action: "like" | "delete") {
           <KakaoMap fit-route v-if="center" :center="center" :points="course.items" />
         </div>
         <div>
-          <section v-for="{ day, places } in days" :key="day">
-            <h2>{{ day }}일차 <span class="muted">{{ places.length }}곳</span></h2>
+          <section v-for="{ day, places, km } in days" :key="day">
+            <h2>
+              {{ day }}일차
+              <span class="muted"
+                >{{ places.length }}곳<template v-if="km > 0">
+                  · {{ formatDistance(km) }}</template
+                ></span
+              >
+            </h2>
             <button
               v-for="(p, i) in places"
               :key="p.visitOrder"
