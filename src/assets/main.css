@@ -8,6 +8,8 @@
 :root {
   --font-title: "Do Hyeon", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", system-ui, sans-serif;
+  /* 크게 쓰는 제목용 명조 */
+  --font-display: "Noto Serif KR", "Nanum Myeongjo", serif;
 
   /* 글자 크기 */
   --text-xs: 13px;

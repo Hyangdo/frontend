@@ -20,8 +20,21 @@ const props = defineProps<{
   markers?: Marker[];
   /** 미리 보기 그림으로만 쓴다. 조작할 수 없고 지도 위에 단추도 없다. */
   preview?: boolean;
+  /** 길을 맞출 때 가장자리에 둘 여백(px). 지도 위에 다른 것을 겹쳐 놓을 때 그 자리를 비운다. */
+  padding?: { top: number; bottom: number; left: number; right: number };
+  /** 사진이 있는 장소의 핀을 번호 대신 작은 동그란 사진으로 그린다. 누르면 stop을 알린다. */
+  photoPins?: boolean;
+  /** 크게 띄워 보일 핀. points의 몇 번째인지. */
+  highlight?: number;
+  /** 가만히 있을 때 지도를 아주 천천히 좌우로 돌린다. */
+  drift?: boolean;
 }>();
-const emit = defineEmits<{ select: [point: Point]; pick: [key: number] }>();
+const emit = defineEmits<{
+  select: [point: Point];
+  pick: [key: number];
+  /** photoPins일 때 핀을 누르면 그 장소가 points의 몇 번째인지 알린다. */
+  stop: [index: number];
+}>();
 
 const BEARING = -15;
 /** 한 곳만 볼 때의 확대 정도 */
@@ -71,7 +84,7 @@ onMounted(async () => {
       interactive: !props.preview,
       attributionControl: false,
       ...(props.fitRoute && props.points.length > 1
-        ? { bounds: boundsOf(props.points), fitBoundsOptions: { padding: 60 } }
+        ? { bounds: boundsOf(props.points), fitBoundsOptions: { padding: props.padding ?? 60 } }
         : { center: at(props.center), zoom: SPOT_ZOOM }),
     });
     dispose = () => map.remove();
@@ -93,7 +106,7 @@ onMounted(async () => {
         const duration = calm ? 0 : 1500;
         if (points.length > 1)
           map.fitBounds(boundsOf(points), {
-            padding: 60,
+            padding: props.padding ?? 60,
             pitch,
             bearing: BEARING,
             duration,
@@ -133,6 +146,16 @@ onMounted(async () => {
       });
       const route = map.getSource<GeoJSONSource>("route")!;
       const pins: InstanceType<typeof Pin>[] = [];
+      /** points의 순서대로, 그 장소의 핀 그림 */
+      let faces: (HTMLElement | undefined)[] = [];
+      const raise = () =>
+        faces.forEach((face, index) => {
+          if (!face) return;
+          const on = index === props.highlight;
+          // 작은 사진 핀은 저마다 조금씩 삐딱하다. 그 기울기는 지킨 채 크기만 바꾼다.
+          face.style.transform = `rotate(${face.dataset.tilt ?? 0}deg) scale(${on ? 1.5 : 1})`;
+          face.parentElement!.style.zIndex = on ? "2" : "";
+        });
       let drawing = new AbortController();
       // 순서가 바뀌면 기존 핀과 선을 지우고 목록 번호로 다시 그린다.
       const draw = (points: Stop[]) => {
@@ -140,12 +163,14 @@ onMounted(async () => {
         drawing = new AbortController();
         const { signal } = drawing;
         pins.splice(0).forEach((pin) => pin.remove());
+        faces = [];
         const lines: {
           type: "Feature";
           properties: { color: string };
           geometry: { type: "LineString"; coordinates: number[][] };
         }[] = [];
         route.setData({ type: "FeatureCollection", features: lines });
+        queueMicrotask(raise);
         for (const [day, stops] of byDay(points)) {
           const color = colors[day - 1] ?? colors[0]!;
           // 선은 도로를 따라 그린다. 도로 경로를 못 받으면 장소를 직선으로 잇는다.
@@ -162,10 +187,50 @@ onMounted(async () => {
                 route.setData({ type: "FeatureCollection", features: lines });
               });
           stops.forEach((stop, index) => {
-            const pin = dot(
-              `background:${color};color:white;border:2px solid white;width:32px;height:32px;box-shadow:0 1px 4px #0006`,
-              String(index + 1),
-            );
+            const photo = props.photoPins && stop.imageUrl;
+            const spring = "transition:transform .45s cubic-bezier(.34,1.56,.64,1)";
+            let face: HTMLElement;
+            if (!props.photoPins) {
+              face = dot(
+                `background:${color};color:white;border:2px solid white;width:32px;height:32px;box-shadow:0 1px 4px #0006;${spring}`,
+                String(index + 1),
+              );
+            } else {
+              // 사진 핀 지도에서는 핀이 지도에 붙여 둔 작은 즉석 사진이다. 종이 테두리에 종이테이프로 붙이고,
+              // 사진이 없는 곳은 빈 인화지에 번호를 찍는다. 순서는 귀퉁이의 일차 색 도장으로 읽는다.
+              face = document.createElement("span");
+              face.dataset.tilt = String(((index + day) % 2 ? 1 : -1) * (3 + (index % 3)));
+              face.style.cssText = `position:relative;display:block;width:46px;padding:3px 3px 10px;background:var(--color-surface);box-shadow:0 1px 2px rgb(28 28 30 / 30%),0 5px 12px rgb(28 28 30 / 28%);${spring}`;
+              const print = document.createElement("span");
+              print.style.cssText = photo
+                ? `display:block;aspect-ratio:1;background:center/cover url("${stop.imageUrl}");filter:sepia(.18) saturate(.88)`
+                : `display:grid;place-items:center;aspect-ratio:1;background:var(--color-bg-subtle);color:var(--color-text-secondary);font:700 19px/1 var(--font-display,serif)`;
+              if (!photo) print.textContent = String(index + 1);
+              const tape = document.createElement("span");
+              tape.style.cssText =
+                "position:absolute;top:-5px;left:50%;width:20px;height:9px;margin-left:-10px;background:rgb(217 165 90 / 70%);transform:rotate(-4deg)";
+              face.append(print, tape);
+              if (photo) {
+                face.append(
+                  dot(
+                    `position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;background:${color};color:var(--color-surface);font:700 11px/1 var(--font-display,serif);opacity:.92`,
+                    String(index + 1),
+                  ),
+                );
+                face.style.cursor = "pointer";
+                face.style.pointerEvents = "auto";
+              }
+            }
+            const position = points.indexOf(stop);
+            faces[position] = face;
+            if (photo)
+              face.addEventListener("click", (event) => {
+                event.stopPropagation();
+                emit("stop", position);
+              });
+            // 지도가 핀의 자리를 옮기므로, 크기를 바꾸는 그림은 그 안에 따로 둔다.
+            const pin = document.createElement("span");
+            pin.append(face);
             pins.push(new Pin({ element: pin }).setLngLat(at(stop)).addTo(map));
           });
         }
@@ -179,6 +244,8 @@ onMounted(async () => {
         },
       );
       draw(props.points);
+
+      const stopHighlight = watch(() => props.highlight, raise);
 
       // 가운데가 바뀌면 뚝 끊어 옮기지 않고 그곳으로 미끄러져 간다.
       const stopCenter = watch(
@@ -249,12 +316,22 @@ onMounted(async () => {
         { immediate: true },
       );
 
+      // 가만히 있을 때 천천히 좌우로 돈다. 길을 옮기는 움직임이 끼어들면 그게 끝난 뒤 다시 돈다.
+      let swing = 1;
+      const sway = () => {
+        if (!props.drift || calm) return;
+        swing = -swing;
+        map.easeTo({ bearing: BEARING + swing * 5, duration: 18000, easing: (t) => t });
+      };
+      map.on("moveend", sway);
       map.once("idle", () => {
         ready.value = true;
+        sway();
       });
       dispose = () => {
         drawing.abort();
         stopPoints();
+        stopHighlight();
         stopCenter();
         stopSpotlight();
         stopMarkers();

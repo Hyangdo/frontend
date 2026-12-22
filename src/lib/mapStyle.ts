@@ -75,7 +75,37 @@ export async function loadMapStyle(): Promise<StyleSpecification> {
       maxzoom: 13,
     },
   };
-  style.terrain = { source: "terrain", exaggeration: 1.5 };
+  // 실제보다 두 배 넘게 솟게 해서 산세가 한눈에 읽히게 한다.
+  style.terrain = { source: "terrain", exaggeration: 2.3 };
+
+  // 높이에 따라 땅 색을 올린다: 낮은 들은 종이색 그대로, 높아질수록 밝은 황토가 돈다. 길과 지명 아래에 깐다.
+  // 음영이 이미 어둡게 누르므로 색은 밝은 쪽에서만 고른다.
+  const tint = (name: string, alpha: number) => {
+    const hex = token(name);
+    const channel = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    return `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${alpha})`;
+  };
+  const roads = style.layers.findIndex((layer) => layer.type === "line");
+  style.layers.splice(roads < 0 ? style.layers.length : roads, 0, {
+    id: "relief",
+    type: "color-relief",
+    source: "terrain",
+    paint: {
+      "color-relief-color": [
+        "interpolate",
+        ["linear"],
+        ["elevation"],
+        40,
+        tint("--hd-ocher-50", 0),
+        250,
+        tint("--hd-ocher-50", 0.5),
+        700,
+        tint("--hd-ocher-100", 0.6),
+        1500,
+        tint("--hd-ocher-300", 0.45),
+      ],
+    },
+  });
   const labels = style.layers.findIndex((layer) => layer.type === "symbol");
   style.layers.splice(labels < 0 ? style.layers.length : labels, 0, {
     id: "hillshade",
@@ -83,8 +113,9 @@ export async function loadMapStyle(): Promise<StyleSpecification> {
     source: "terrain",
     paint: {
       // 가까이 보면 고도 자료가 뭉개져 얼룩처럼 보이므로 음영을 줄인다.
-      "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 11, 0.35, 15, 0.08],
-      "hillshade-shadow-color": token("--color-text-muted"),
+      "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 0.1],
+      // 그림자는 먹색이 아니라 따뜻한 회색으로 얹어, 솟은 모양은 읽히되 지도가 어두워지지 않게 한다.
+      "hillshade-shadow-color": token("--hd-ink-400"),
       "hillshade-highlight-color": surface,
       "hillshade-accent-color": strong,
     },
