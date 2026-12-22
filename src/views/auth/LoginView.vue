@@ -8,7 +8,8 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-const loginId = ref("");
+// 회원가입에서 넘어오면 방금 만든 아이디가 주소에 실려 온다.
+const loginId = ref(typeof route.query.loginId === "string" ? route.query.loginId : "");
 const password = ref("");
 const submitting = ref(false);
 const error = ref("");

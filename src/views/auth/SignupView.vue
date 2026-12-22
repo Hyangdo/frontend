@@ -66,7 +66,8 @@ async function submit() {
       password: password.value,
       nickname: nickname.value.trim(),
     });
-    await router.push({ name: "login" });
+    // 방금 만든 아이디를 로그인 화면에 채워 둔다.
+    await router.push({ name: "login", query: { loginId: trimmedId.value } });
   } catch (e) {
     const apiError = toApiError(e);
     const fields = fieldErrorMap(apiError);

@@ -8,7 +8,11 @@ import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 
 // 장소 추천 글을 지도의 이름 핀으로 보여준다. 핀을 누르면 그 글을 미리 본다.
-const props = defineProps<{ posts: PlacePostSummary[] }>();
+const props = defineProps<{
+  posts: PlacePostSummary[];
+  /** 조건에 맞는 글 전체 수. 지도에는 그중 앞의 일부만 보인다. */
+  totalCount: number;
+}>();
 
 const selectedId = ref<number>();
 const selected = computed(() => props.posts.find((p) => p.postId === selectedId.value));
@@ -61,6 +65,9 @@ watch(
     </aside>
     <p v-else class="muted">
       핀을 누르면 추천 글을 볼 수 있습니다. 지금 {{ posts.length }}곳이 보입니다.
+    </p>
+    <p v-if="totalCount > posts.length" class="muted">
+      전체 {{ totalCount }}곳 중 {{ posts.length }}곳만 표시합니다. 분류나 시·도를 골라 좁혀 보세요.
     </p>
   </div>
 </template>

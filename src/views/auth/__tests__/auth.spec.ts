@@ -123,5 +123,9 @@ describe("회원가입 화면", () => {
       nickname: "금오산지기",
     });
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("login"));
+    // 로그인 화면에 방금 만든 아이디를 채워 둔다.
+    expect(router.currentRoute.value.query.loginId).toBe("gumi01");
+    const login = mountView(LoginView);
+    expect((login.find("input[name=loginId]").element as HTMLInputElement).value).toBe("gumi01");
   });
 });

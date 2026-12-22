@@ -17,7 +17,11 @@ declare module "vue-router" {
 // 화면 ID와 경로는 specs/06_화면_설계서.md의 화면 목록을 따른다.
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
+  // 뒤로 가면 보던 위치로, 다른 화면이나 다른 쪽으로 가면 맨 위로 간다.
+  // 같은 화면에서 탭이나 필터만 바꿀 때는 보던 위치를 유지한다.
+  scrollBehavior: (to, from, savedPosition) =>
+    savedPosition ??
+    (to.path === from.path && to.query.page === from.query.page ? false : { top: 0 }),
   routes: [
     // SCR-01
     {
