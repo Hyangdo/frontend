@@ -5,13 +5,11 @@ export interface SignupRequest {
   loginId: string;
   password: string;
   nickname: string;
-  regionCode?: string;
 }
 
 /** 바꿀 항목만 보낸다. newPassword를 보내면 currentPassword가 필수다. */
 export interface UpdateMeRequest {
   nickname?: string;
-  regionCode?: string;
   currentPassword?: string;
   newPassword?: string;
 }

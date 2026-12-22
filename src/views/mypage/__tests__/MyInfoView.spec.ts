@@ -16,10 +16,7 @@ const me: MemberDetail = {
   memberId: 3,
   loginId: "gumi01",
   nickname: "금오산지기",
-  regionCode: null,
   role: "USER",
-  sidoName: null,
-  sigunguName: null,
   createdAt: "2026-12-21T10:00:00",
 };
 

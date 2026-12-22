@@ -73,7 +73,6 @@ beforeEach(() => {
     memberId: 1,
     loginId: "tester",
     nickname: "여행자",
-    regionCode: null,
     role: "USER",
   };
   vi.mocked(getPlacePost).mockResolvedValue(post);

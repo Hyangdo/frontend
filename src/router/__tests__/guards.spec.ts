@@ -13,7 +13,6 @@ const member: Member = {
   memberId: 3,
   loginId: "gumi01",
   nickname: "금오산지기",
-  regionCode: null,
   role: "USER",
 };
 
