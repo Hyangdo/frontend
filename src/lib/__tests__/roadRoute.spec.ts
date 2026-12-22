@@ -27,7 +27,13 @@ it("장소를 경도,위도 순서로 이어 부르고 경로 좌표를 돌려�
   expect(fetch).toHaveBeenCalledOnce();
 });
 
-it("경로를 못 찾으면 던진다", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => ({ code: "NoRoute" }) }));
-  await expect(roadPath([stops[1]!, stops[0]!])).rejects.toThrow();
+it("경로를 못 찾으면 던지고, 다음에 다시 부른다", async () => {
+  const fetch = vi.fn().mockResolvedValue({ json: async () => ({ code: "NoRoute" }) });
+  vi.stubGlobal("fetch", fetch);
+  const back = [stops[1]!, stops[0]!];
+  await expect(roadPath(back)).rejects.toThrow();
+
+  // 실패한 구간은 기억하지 않고 다시 부른다.
+  await expect(roadPath(back)).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(2);
 });

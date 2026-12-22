@@ -26,6 +26,18 @@ const emit = defineEmits<{ select: [point: Point]; pick: [key: number] }>();
 const BEARING = -15;
 /** 한 곳만 볼 때의 확대 정도 */
 const SPOT_ZOOM = 14;
+/** 일차별로 방문 순서대로 묶는다. */
+function byDay(points: Stop[]) {
+  const days = new globalThis.Map<number, Stop[]>();
+  for (const point of points) {
+    const day = point.dayNo ?? 1;
+    days.set(day, [...(days.get(day) ?? []), point]);
+  }
+  for (const stops of days.values())
+    stops.sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0));
+  return days;
+}
+
 const element = ref<HTMLDivElement>();
 const failed = ref(false);
 /** 첫 지도 그림까지 그린 뒤에 지도를 드러낸다. */
@@ -33,6 +45,9 @@ const ready = ref(false);
 let dispose = () => {};
 
 onMounted(async () => {
+  // 도로 경로는 지도가 뜨기를 기다리지 않고 먼저 부른다. 결과는 roadPath가 기억해 둔다.
+  for (const stops of byDay(props.points).values())
+    if (stops.length > 1) roadPath(stops).catch(() => {});
   try {
     const [{ Map, Marker: Pin, NavigationControl, LngLatBounds }, style] = await Promise.all([
       loadMapLibre(),
@@ -125,23 +140,17 @@ onMounted(async () => {
         drawing = new AbortController();
         const { signal } = drawing;
         pins.splice(0).forEach((pin) => pin.remove());
-        const days = new globalThis.Map<number, Stop[]>();
-        for (const point of points) {
-          const day = point.dayNo ?? 1;
-          days.set(day, [...(days.get(day) ?? []), point]);
-        }
         const lines: {
           type: "Feature";
           properties: { color: string };
           geometry: { type: "LineString"; coordinates: number[][] };
         }[] = [];
         route.setData({ type: "FeatureCollection", features: lines });
-        for (const [day, stops] of days) {
+        for (const [day, stops] of byDay(points)) {
           const color = colors[day - 1] ?? colors[0]!;
-          stops.sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0));
           // 선은 도로를 따라 그린다. 도로 경로를 못 받으면 장소를 직선으로 잇는다.
           if (stops.length > 1)
-            void roadPath(stops, signal)
+            void roadPath(stops)
               .catch(() => stops.map(at))
               .then((coordinates) => {
                 if (signal.aborted) return;
