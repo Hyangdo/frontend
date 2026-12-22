@@ -85,6 +85,7 @@ ul {
 li button {
   display: grid;
   justify-items: start;
+  justify-content: stretch;
   gap: 2px;
   width: 100%;
   height: auto;

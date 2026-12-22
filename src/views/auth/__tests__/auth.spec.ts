@@ -68,8 +68,8 @@ describe("회원가입 화면", () => {
 
   async function fill(wrapper: ReturnType<typeof mountView>) {
     await wrapper.find("input[name=loginId]").setValue("gumi01");
-    await wrapper.find("input[name=password]").setValue("pw");
-    await wrapper.find("input[name=passwordConfirm]").setValue("pw");
+    await wrapper.find("input[name=password]").setValue("pass1234");
+    await wrapper.find("input[name=passwordConfirm]").setValue("pass1234");
     await wrapper.find("input[name=nickname]").setValue("금오산지기");
   }
 
@@ -90,6 +90,23 @@ describe("회원가입 화면", () => {
     expect(submitButton(wrapper).disabled).toBe(true);
   });
 
+  it("아이디나 비밀번호가 규칙에 맞지 않으면 중복 확인과 가입 버튼이 꺼진다", async () => {
+    vi.mocked(membersApi.checkLoginId).mockResolvedValue(true);
+    const wrapper = mountView(SignupView);
+    await fill(wrapper);
+    const check = () => wrapper.find(".id-row button").element as HTMLButtonElement;
+    await wrapper.find("input[name=loginId]").setValue("Ab");
+    expect(check().disabled).toBe(true);
+
+    await wrapper.find("input[name=loginId]").setValue("gumi01");
+    await wrapper.find(".id-row button").trigger("click");
+    await flushPromises();
+    expect(submitButton(wrapper).disabled).toBe(false);
+    await wrapper.find("input[name=password]").setValue("short");
+    await wrapper.find("input[name=passwordConfirm]").setValue("short");
+    expect(submitButton(wrapper).disabled).toBe(true);
+  });
+
   it("가입하면 로그인 화면으로 간다", async () => {
     vi.mocked(membersApi.checkLoginId).mockResolvedValue(true);
     vi.mocked(membersApi.signup).mockResolvedValue({ memberId: 1 });
@@ -102,7 +119,7 @@ describe("회원가입 화면", () => {
 
     expect(membersApi.signup).toHaveBeenCalledWith({
       loginId: "gumi01",
-      password: "pw",
+      password: "pass1234",
       nickname: "금오산지기",
     });
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("login"));
