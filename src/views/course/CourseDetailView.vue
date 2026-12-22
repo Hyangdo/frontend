@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
@@ -11,6 +11,7 @@ import { formatDistance, routeKm } from "@/lib/distance";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 import { getCourse, deleteCourse, setCourseLike } from "@/api/courses";
 import { useResource } from "@/composables/useResource";
+import { useRoutePlayer } from "@/composables/useRoutePlayer";
 import { toApiError } from "@/api/http";
 
 const auth = useAuthStore();
@@ -50,6 +51,26 @@ const days = computed(() =>
     return { day, places, km: routeKm(places) };
   }),
 );
+// 길 따라가기: 지도가 일차와 방문 순서대로 장소를 따라간다.
+const player = useRoutePlayer(() => days.value.flatMap((d) => d.places));
+watch(player.current, async (place) => {
+  if (!place) return;
+  await nextTick();
+  // 시간표에서 지금 장소가 보이게 한다.
+  document
+    .querySelector(".stop.active")
+    ?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+});
+// 다른 길로 넘어가면 멈춘다.
+watch(
+  () => course.value?.courseId,
+  () => player.stop(),
+);
+/** 장소를 직접 누르면 따라가기를 멈추고 그 장소를 본다. */
+function show(point: Point) {
+  player.stop();
+  focus(point);
+}
 // 일차 안에서만 더한다. 전날 마지막 장소에서 다음 날 첫 장소까지는 넣지 않는다.
 const totalKm = computed(() => days.value.reduce((sum, d) => sum + d.km, 0));
 
@@ -146,7 +167,22 @@ async function act(action: "like" | "delete") {
       </header>
       <div class="layout">
         <div class="map">
-          <KakaoMap fit-route v-if="center" :center="center" :points="course.items" />
+          <KakaoMap
+            fit-route
+            v-if="center"
+            :center="center"
+            :points="course.items"
+            :spotlight="player.current.value"
+          />
+          <button
+            v-if="course.items.length > 1"
+            type="button"
+            class="play"
+            :aria-pressed="player.playing.value"
+            @click="player.toggle()"
+          >
+            {{ player.playing.value ? "■ 멈춤" : "▶ 길 따라가기" }}
+          </button>
         </div>
         <div>
           <section v-for="{ day, places, km } in days" :key="day">
@@ -158,7 +194,13 @@ async function act(action: "like" | "delete") {
                 ></span
               >
             </h2>
-            <div v-for="(p, i) in places" :key="p.visitOrder" class="card stop" @click="focus(p)">
+            <div
+              v-for="(p, i) in places"
+              :key="p.visitOrder"
+              class="card stop"
+              :class="{ active: player.current.value === p }"
+              @click="show(p)"
+            >
               <button
                 type="button"
                 class="chip number"
@@ -233,6 +275,15 @@ section {
   gap: 14px;
   margin-bottom: 10px;
   cursor: pointer;
+}
+.stop.active {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.play {
+  width: 100%;
+  margin-top: 10px;
+  font-weight: 700;
 }
 .number {
   flex: none;

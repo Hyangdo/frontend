@@ -7,6 +7,7 @@ import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
 import KakaoMap from "@/components/KakaoMap.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
+import { useRoutePlayer } from "@/composables/useRoutePlayer";
 import { SIDO, readArea } from "@/constants/sido";
 
 const route = useRoute();
@@ -28,6 +29,11 @@ const days = computed(() => {
         .map((p) => p.placeName),
     }));
 });
+// 길 따라가기: 지도가 보고 있는 길의 장소를 일차와 방문 순서대로 따라간다.
+const player = useRoutePlayer(() =>
+  [...(course.value?.items ?? [])].sort((a, b) => a.dayNo - b.dayNo || a.visitOrder - b.visitOrder),
+);
+watch(selected, () => player.stop());
 
 async function loadCourses() {
   coursesFailed.value = false;
@@ -98,6 +104,7 @@ void loadStories();
             fit-route
             :center="course.items[0]"
             :points="course.items"
+            :spotlight="player.current.value"
           />
           <div class="card route-detail">
             <span class="chip">{{ SIDO[course.sidoCode] }}</span>
@@ -105,9 +112,20 @@ void loadStories();
             <p v-for="d in days" :key="d.day">
               <strong>{{ d.day }}일차</strong> {{ d.names.join(" → ") }}
             </p>
+            <p v-if="player.current.value" class="now" role="status">
+              지금 {{ player.current.value.dayNo }}일차 · {{ player.current.value.placeName }}
+            </p>
           </div>
         </div>
         <div class="row route-actions">
+          <button
+            v-if="course.items.length > 1"
+            type="button"
+            :aria-pressed="player.playing.value"
+            @click="player.toggle()"
+          >
+            {{ player.playing.value ? "■ 멈춤" : "▶ 길 따라가기" }}
+          </button>
           <RouterLink class="btn" :to="{ name: 'course-detail', params: { id: course.courseId } }"
             >추천 게시글 바로가기</RouterLink
           >
@@ -202,6 +220,10 @@ h2 {
   grid-template-columns: 1.4fr 1fr;
   gap: 18px;
   align-items: start;
+}
+.now {
+  color: var(--acc);
+  font-weight: 700;
 }
 .route-detail p {
   margin: 8px 0 0;
