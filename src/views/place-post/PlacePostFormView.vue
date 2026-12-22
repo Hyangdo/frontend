@@ -11,8 +11,9 @@ import {
 } from "@/api/placePosts";
 import { CATEGORY_LABELS, type Category } from "@/api/types";
 import KakaoMap from "@/components/KakaoMap.vue";
+import PlaceSearch from "@/components/PlaceSearch.vue";
 import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
-import type { Point } from "@/lib/kakaoMaps";
+import type { PlaceResult, Point } from "@/lib/kakaoMaps";
 import { useAuthStore } from "@/stores/auth";
 import { domestic } from "@/views/course/useItinerary";
 
@@ -56,9 +57,16 @@ function onSidoChange() {
 
 function select(next: Point) {
   if (!domestic(next)) return;
-  point.value = next;
+  point.value = { lat: next.lat, lng: next.lng };
   delete fieldErrors.value.lat;
   delete fieldErrors.value.lng;
+}
+
+/** 검색에서 고른 장소로 위치를 정한다. 장소 이름은 비어 있을 때만 채운다. */
+function pickPlace(place: PlaceResult) {
+  select(place);
+  center.value = { lat: place.lat, lng: place.lng };
+  if (!placeName.value.trim()) placeName.value = place.name.slice(0, 50);
 }
 
 // 수정 화면은 기존 값을 채운다. 작성자가 아니면 상세로 돌려보낸다.
@@ -176,8 +184,9 @@ async function submit() {
       </label>
       <p v-if="fieldErrors.placeName" class="error">{{ fieldErrors.placeName }}</p>
 
+      <PlaceSearch @pick="pickPlace" />
       <p class="muted">
-        지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
+        검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
         <template v-if="point"
           >(위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }})</template
         >
