@@ -73,8 +73,11 @@ onMounted(async () => {
       const strong = token("--color-border-strong");
       const water = mix(token("--color-info-bg"), token("--color-info"), 0.15);
       const mainRoad = mix(surface, token("--color-selected-border"), 0.3);
-      const paint = (id: string, property: string, color: string) =>
-        map.setPaintProperty(id, property, color);
+      const paint = (
+        id: string,
+        property: Parameters<typeof map.setPaintProperty>[1],
+        color: string,
+      ) => map.setPaintProperty(id, property, color);
       for (const { id, type } of map.getStyle().layers) {
         if (type === "raster") map.setLayoutProperty(id, "visibility", "none");
         else if (type === "background") paint(id, "background-color", land);
