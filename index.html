@@ -6,11 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>향도</title>
     <script>
-      // 기기의 다크 모드 설정을 따라 tokens.css의 data-theme을 정한다.
+      // tokens.css의 data-theme을 정한다. 헤더에서 고른 값(localStorage theme)이 있으면 그것을, 없으면 기기 설정을 따른다.
       (() => {
         const dark = matchMedia("(prefers-color-scheme: dark)");
         const apply = () =>
-          (document.documentElement.dataset.theme = dark.matches ? "dark" : "light");
+          (document.documentElement.dataset.theme =
+            localStorage.getItem("theme") ?? (dark.matches ? "dark" : "light"));
         apply();
         dark.addEventListener("change", apply);
       })();
