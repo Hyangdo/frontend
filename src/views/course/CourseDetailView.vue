@@ -6,6 +6,7 @@ import { SIDO } from "@/constants/sido";
 import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import BaseMap from "@/components/BaseMap.vue";
+import StreetView from "@/components/StreetView.vue";
 import type { Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
@@ -71,6 +72,14 @@ function show(point: Point) {
   player.stop();
   focus(point);
 }
+/** 지금 보고 있는 장소. 따라가는 중이면 그 장소, 아니면 마지막에 누른 장소다. 거리 보기가 이곳을 보여준다. */
+const viewing = computed(
+  () =>
+    player.current.value ??
+    course.value?.items.find(
+      (item) => item.lat === center.value?.lat && item.lng === center.value?.lng,
+    ),
+);
 // 일차 안에서만 더한다. 전날 마지막 장소에서 다음 날 첫 장소까지는 넣지 않는다.
 const totalKm = computed(() => days.value.reduce((sum, d) => sum + d.km, 0));
 
@@ -185,6 +194,9 @@ async function act(action: "like" | "delete") {
           >
             {{ player.playing.value ? "■ 멈춤" : "▶ 길 따라가기" }}
           </button>
+          <StreetView v-if="viewing" class="street" :point="viewing">
+            <p class="muted">거리 보기 · {{ viewing.placeName }}</p>
+          </StreetView>
         </div>
         <div>
           <section v-for="{ day, places, km } in days" :key="day">
@@ -256,7 +268,12 @@ h1 {
 .map {
   position: sticky;
   top: 18px;
-  --map-height: clamp(330px, 55vh, 650px);
+  /* 지도, 길 따라가기, 거리 보기가 한 화면에 들어오게 나눈다. */
+  --map-height: clamp(300px, 42vh, 520px);
+  --street-height: clamp(180px, 26vh, 300px);
+}
+.street p {
+  margin: 12px 0 6px;
 }
 section {
   margin-bottom: 24px;

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { loadMaps, type Point } from "@/lib/kakaoMaps";
 
-// 그 위치의 거리 사진(카카오 로드뷰). 끌어서 둘러볼 수 있다.
+// 그 위치의 거리 사진(카카오 로드뷰). 끌어서 둘러볼 수 있다. 위치가 바뀌면 그 자리의 사진으로 바꾼다.
 // 근처에 찍힌 사진이 없거나 불러오지 못하면 구역을 통째로 보여주지 않는다.
+// 제목은 기본 슬롯으로 바꿀 수 있다. 높이는 --street-height로 정한다.
 const props = defineProps<{ point: Point }>();
 
 /** 이 거리 안에서 가장 가까운 사진을 찾는다(m). */
@@ -25,25 +26,34 @@ const state = ref<"loading" | "shown" | "none">("loading");
 onMounted(async () => {
   try {
     const maps = await loadMaps();
-    const position = new maps.LatLng(props.point.lat, props.point.lng);
-    new maps.RoadviewClient().getNearestPanoId(position, RADIUS, (panoId) => {
-      if (panoId === null || !element.value) {
-        state.value = "none";
-        return;
-      }
-      const roadview = new maps.Roadview(element.value);
-      // 사진은 길 위에서 찍은 것이라, 불러온 뒤 장소 쪽을 바라보게 돌린다.
-      maps.event.addListener(roadview, "init", () => {
-        const from = roadview.getPosition();
-        roadview.setViewpoint({
-          pan: bearing({ lat: from.getLat(), lng: from.getLng() }, props.point),
-          tilt: 0,
-          zoom: 0,
-        });
+    if (!element.value) return;
+    const roadview = new maps.Roadview(element.value);
+    // 사진은 길 위에서 찍은 것이라, 불러온 뒤 장소 쪽을 바라보게 돌린다.
+    maps.event.addListener(roadview, "init", () => {
+      const from = roadview.getPosition();
+      roadview.setViewpoint({
+        pan: bearing({ lat: from.getLat(), lng: from.getLng() }, props.point),
+        tilt: 0,
+        zoom: 0,
       });
-      roadview.setPanoId(panoId, position);
-      state.value = "shown";
     });
+    watch(
+      () => [props.point.lat, props.point.lng] as const,
+      ([lat, lng]) => {
+        const position = new maps.LatLng(lat, lng);
+        new maps.RoadviewClient().getNearestPanoId(position, RADIUS, (panoId) => {
+          // 그 사이에 다른 곳으로 바뀌었으면 늦게 온 답은 버린다.
+          if (props.point.lat !== lat || props.point.lng !== lng) return;
+          if (panoId === null) {
+            state.value = "none";
+            return;
+          }
+          state.value = "shown";
+          roadview.setPanoId(panoId, position);
+        });
+      },
+      { immediate: true },
+    );
   } catch {
     state.value = "none";
   }
@@ -51,21 +61,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-if="state !== 'none'" class="street" aria-label="거리 보기">
-    <h2>거리 보기</h2>
+  <!-- 로드뷰가 붙을 자리는 남겨 둬야 해서, 사진이 없을 때에도 지우지 않고 숨긴다. -->
+  <section v-show="state !== 'none'" class="street" aria-label="거리 보기">
+    <slot><h2>거리 보기</h2></slot>
     <div ref="element" class="view"></div>
   </section>
 </template>
 
 <style scoped>
-.street {
-  margin-top: 32px;
-}
 h2 {
   margin: 0 0 12px;
 }
 .view {
-  height: 340px;
+  height: var(--street-height, 340px);
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-bg-subtle);
