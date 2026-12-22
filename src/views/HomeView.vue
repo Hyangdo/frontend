@@ -7,6 +7,7 @@ import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
 import BaseMap from "@/components/BaseMap.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
+import ArrowIcon from "@/components/ArrowIcon.vue";
 import { SIDO, readArea } from "@/constants/sido";
 
 const route = useRoute();
@@ -272,7 +273,7 @@ void loadStories();
     <!-- 추천하는 길: 화면 가득 깔린 지도에는 작은 사진 핀을, 한쪽에는 그 길의 사진 더미를 둔다. 길은 제목을 눌러 바꾸고, 사진은 더미를 누르거나 던져 넘긴다 -->
     <section v-else class="showcase" aria-label="추천하는 길">
       <div v-if="course" class="stage">
-        <header class="marquee">
+        <header class="section marquee">
           <div class="lede">
             <h2>여행자가 그린 여행길</h2>
             <p>여행자들이 직접 짠 일정 가운데, 요즘 가장 사랑받는 세 갈래입니다</p>
@@ -282,6 +283,7 @@ void loadStories();
               v-for="(c, index) in courses"
               :key="c.courseId"
               type="button"
+              class="tab"
               :aria-pressed="index === selected"
               :class="{ was: index === previous }"
               @click="go(index)"
@@ -360,7 +362,9 @@ void loadStories();
               aria-label="이전 길"
               @click="go((selected - 1 + courses.length) % courses.length)"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m14 6-6 6 6 6" />
+              </svg>
             </button>
             <span class="label"
               >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
@@ -372,7 +376,9 @@ void loadStories();
               aria-label="다음 길"
               @click="go((selected + 1) % courses.length)"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m10 6 6 6-6 6" />
+              </svg>
             </button>
           </div>
           <!-- 일정은 노선도처럼. 일차마다 지도 핀·경로와 같은 색의 선 위에 장소를 점으로 꾴다 -->
@@ -388,33 +394,32 @@ void loadStories();
               </ol>
             </li>
           </ol>
-          <RouterLink class="cta" :to="{ name: 'course-detail', params: { id: course.courseId } }"
-            >이 길 상세 보기
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-          ></RouterLink>
+          <RouterLink class="btn" :to="{ name: 'course-detail', params: { id: course.courseId } }"
+            >이 길 상세 보기 <ArrowIcon
+          /></RouterLink>
         </footer>
       </div>
     </section>
 
     <!-- 지역별 인기 장소: 추천하는 길과 같은 짜임. 먹선, [ 라벨 ], 큰 명조 지역 이름, 아래에 종이 카드 세 장 -->
-    <section class="spread" aria-labelledby="places-title">
+    <section class="section" aria-labelledby="places-title">
       <header class="lede">
         <h2 id="places-title">지역별 인기 장소</h2>
         <p>권역마다 사람들이 많이 찾은 곳</p>
         <RouterLink
-          class="cta"
+          class="btn"
           :to="{
             name: 'board',
             query: { tab: 'place', region: area.region?.key, sido: area.sido },
           }"
-          >더 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-        ></RouterLink>
+          >더 보기 <ArrowIcon
+        /></RouterLink>
       </header>
       <AreaTabs class="areas" />
       <p v-if="placesFailed" role="alert">인기 장소를 불러오지 못했습니다.</p>
       <p v-else-if="!places" role="status">인기 장소를 불러오는 중…</p>
       <p v-else-if="places.length === 0" class="muted">아직 추천 글이 없습니다.</p>
-      <ol v-else class="places" :aria-busy="placesLoading">
+      <ol v-else class="places wide" :aria-busy="placesLoading">
         <li v-for="(post, index) in places" :key="post.postId">
           <!-- 종이 한 장 안에 사진 자리를 오목하게 파고, 아래에 글을 적는다(Vue Bits의 틀과 우물 카드 참고) -->
           <RouterLink
@@ -439,9 +444,7 @@ void loadStories();
               >
               <strong>
                 {{ post.title }}
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8 7h9v9M17 7 7 17" />
-                </svg>
+                <ArrowIcon />
               </strong>
               <span class="summary">{{ post.summary }}</span>
             </span>
@@ -451,13 +454,13 @@ void loadStories();
     </section>
 
     <!-- 길 위의 이야기: 같은 짜임. 카드 없이 얇은 선으로 나눈 목록 -->
-    <section class="spread" aria-labelledby="stories-title">
+    <section class="section" aria-labelledby="stories-title">
       <header class="lede">
         <h2 id="stories-title">길 위의 이야기</h2>
         <p>자유게시판에 막 올라온 글</p>
-        <RouterLink class="cta" :to="{ name: 'board', query: { tab: 'free' } }"
-          >더 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-        ></RouterLink>
+        <RouterLink class="btn" :to="{ name: 'board', query: { tab: 'free' } }"
+          >더 보기 <ArrowIcon
+        /></RouterLink>
       </header>
       <div v-if="storiesFailed">
         <p role="alert">자유게시판 글을 불러오지 못했습니다.</p>
@@ -472,7 +475,7 @@ void loadStories();
             <strong>{{ post.title }}</strong>
             <span class="label">{{ SIDO[post.sidoCode] }} · {{ post.author.nickname }}</span>
             <span class="label">{{ post.createdAt.slice(0, 10).replaceAll("-", ".") }}</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg>
+            <ArrowIcon />
           </RouterLink>
         </li>
       </ol>
@@ -482,10 +485,6 @@ void loadStories();
 
 <style scoped>
 .home {
-  /* 종이 결. 사진 더미, 지도, 장소 카드가 같이 쓴다 */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  /* 지도 위에는 옅게 깐다 */
-  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   padding-block: 32px 64px;
 }
 /* 히어로가 있으면 위 여백 없이 상단바 바로 아래에서 한 화면을 채운다 */
@@ -496,9 +495,6 @@ void loadStories();
   display: grid;
   gap: var(--space-stack);
   margin-bottom: var(--space-section);
-}
-h2 {
-  margin: 0;
 }
 /* 추천하는 길 */
 .showcase {
@@ -519,7 +515,6 @@ h2 {
   /* 지도 안의 핀이 사진 더미 위로 올라오지 않게 한 층으로 묶는다 */
   isolation: isolate;
   --map-height: 100%;
-  --radius-lg: 0;
 }
 /* 인쇄물처럼 빛이 바랜 색 */
 .backdrop :deep(canvas) {
@@ -531,7 +526,7 @@ h2 {
   inset: 0;
   background:
     linear-gradient(var(--color-bg) 70px, transparent 250px),
-    linear-gradient(0deg, var(--color-bg) 40px, transparent 190px), var(--grain-soft);
+    linear-gradient(0deg, var(--color-bg) 40px, transparent 190px), var(--grain);
   content: "";
   /* 아래 지도의 사진 핀을 누를 수 있게 한다 */
   pointer-events: none;
@@ -541,66 +536,10 @@ h2 {
   position: relative;
   z-index: 1;
 }
-.label {
-  color: var(--color-text-secondary);
-  font:
-    500 var(--text-2xs) / 1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-/* 링크 버튼: 1px 먹선 테두리의 각진 네모. 가리키면 먹으로 채워지고 화살표가 나가는 쪽으로 움직인다 */
-.cta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px 10px 16px;
-  border: 1px solid var(--color-text);
-  color: var(--color-text);
-  font:
-    500 var(--text-xs) / 1.4 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease;
-}
-.cta:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-.cta svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.cta:hover svg {
-  transform: translate(1px, -1px);
-}
-.lede .cta {
-  margin-top: 6px;
-}
+/* 히어로의 머리도 구역(.section)과 같은 짜임. 지도 위에 얹는다 */
 .marquee {
-  display: grid;
   gap: 12px 16px;
-  margin-inline: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-text);
+  margin-bottom: 0;
 }
 .pager {
   display: flex;
@@ -611,24 +550,7 @@ h2 {
 }
 .pager button {
   flex: none;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--color-text-disabled);
-  font-family: var(--font-display);
-  /* 지역별 인기 장소의 권역 탭과 같은 크기 */
-  font-size: clamp(22px, 2.2vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  white-space: nowrap;
-  transition: color 0.4s ease;
-}
-.pager button[aria-pressed="true"],
-.pager button:hover {
-  color: var(--color-text);
+  gap: 0;
 }
 /* 새 길은 바로 먹색(다 차 있어 끊김이 없다), 나가는 길만 0.6초에 걸쳐 회색으로 */
 .pager button[aria-pressed="true"] {
@@ -701,6 +623,8 @@ h2 {
   padding: 0;
   border: 0;
   background: none;
+  font-weight: 400;
+  letter-spacing: 0;
   cursor: grab;
   /* 사진을 끌 때 화면이 같이 밀리거나 글자가 잡히지 않게 한다 */
   touch-action: none;
@@ -720,7 +644,7 @@ h2 {
   inset: 0;
   /* 위와 양옆의 테두리 너비는 같다 */
   padding: var(--edge) var(--edge) 0;
-  background: var(--grain-soft), var(--color-surface);
+  background: var(--grain), var(--color-surface);
   box-shadow:
     0 1px 2px rgb(28 28 30 / 22%),
     0 16px 30px rgb(28 28 30 / 26%);
@@ -745,7 +669,7 @@ h2 {
   pointer-events: none;
   aspect-ratio: 1;
   object-fit: cover;
-  filter: sepia(0.14) saturate(0.9);
+  filter: var(--filter-photo);
 }
 /* 사진 설명. 덜어 낼 것은 덜고, 남은 것은 한 서체와 두 크기로 한 격자에 맞춘다.
    - 글줄의 양 끝은 사진의 양 끝에 맞춘다.
@@ -794,7 +718,7 @@ h2 {
   gap: 16px;
   padding: 0 16px 16px;
 }
-.caption > .cta {
+.caption > .btn {
   grid-row: 1;
   grid-column: 3;
   justify-self: end;
@@ -814,34 +738,11 @@ h2 {
 }
 /* 이전·다음 길: 먹선 네모 버튼과 같은 말투의 작은 네모 */
 .step {
-  display: inline-grid;
   flex: none;
-  place-items: center;
   width: 32px;
   height: 32px;
   min-height: 0;
   padding: 0;
-  border: 1px solid var(--color-text);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--color-text);
-  transition:
-    background 0.25s ease,
-    color 0.25s ease;
-}
-.step:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-.step svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .caption > .days {
   grid-row: 1;
@@ -871,12 +772,7 @@ h2 {
   flex: none;
   min-width: 3.2em;
   color: var(--c);
-  font:
-    700 var(--text-2xs) / 1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
+  font: 700 var(--text-2xs) / 1.5 var(--font-mono);
   letter-spacing: 0.06em;
 }
 /* 장소는 점 아래에 이름. 점과 점 사이를 일차 색 선으로 잇는다. 길면 가로로 넘겨 본다 */
@@ -922,108 +818,9 @@ h2 {
 .empty p {
   margin: 0;
 }
-/* 지역별 인기 장소. 추천하는 길처럼 화면 끝에서 16px, 먹선 아래 [ 라벨 ] 줄로 시작한다 */
-.spread {
-  display: grid;
-  gap: 20px;
-  margin: 0 16px var(--space-section);
-  padding-top: 12px;
-  border-top: 1px solid var(--color-text);
-}
-/* 구역 머리: 명조 제목, 무엇을 보여주는지 한 줄, 링크. 넓은 화면에서는 첫 칸에 둔다 */
-.lede {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 8px;
-}
-.lede h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-.lede p {
-  margin: 0;
-  /* 한국어는 낱말 가운데서 줄을 바꾸지 않는다 */
-  word-break: keep-all;
-  color: var(--color-text-muted);
-  font-size: var(--text-md);
-}
-/* 넓은 화면: 서 칸 격자. 머리는 첫 칸, 길 제목·권역·목록은 둘째~셋째 칸, 장소 사진은 전체 폭 */
-@media (min-width: 1101px) {
-  .marquee,
-  .spread {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 16px;
-    align-items: start;
-  }
-  .marquee > :not(.lede),
-  .spread > :not(.lede) {
-    grid-column: 2 / 4;
-  }
-  .spread > .places {
-    grid-column: 1 / -1;
-  }
-}
-/* 권역은 히어로의 길 제목 줄처럼 큰 명조로. 흐리다가 고른 것만 진하다 */
 /* 시·도 줄이 없는 권역에서도 그 자리를 비워 두어, 권역을 바꿀 때 아래 카드가 오르내리지 않게 한다 */
 .areas {
   grid-template-rows: auto 28px;
-}
-/* 좁은 화면에서는 두 줄로 내려, 고른 권역이 화면 밖으로 숨지 않게 한다 */
-.areas :deep(nav:first-child) {
-  gap: 0 clamp(20px, 3vw, 44px);
-}
-.areas :deep(nav:first-child .pill) {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--color-text-disabled);
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.2vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  transition: color 0.4s ease;
-}
-.areas :deep(nav:first-child .pill:hover),
-.areas :deep(nav:first-child .pill[aria-current]) {
-  color: var(--color-text);
-}
-/* 시·도는 상단바 메뉴와 같은 고정폭 라벨. 고른 것은 황토 괄호로 */
-.areas :deep(.sub) {
-  gap: 4px 20px;
-}
-.areas :deep(.sub .pill) {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--color-text-secondary);
-  font:
-    500 var(--text-2xs) / 1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-  letter-spacing: 0.04em;
-  word-spacing: -0.3em;
-}
-.areas :deep(.sub .pill:hover),
-.areas :deep(.sub .pill[aria-current]) {
-  color: var(--color-text);
-}
-.areas :deep(.sub .pill[aria-current])::before {
-  content: "[ ";
-  color: var(--color-text-brand);
-}
-.areas :deep(.sub .pill[aria-current])::after {
-  content: " ]";
-  color: var(--color-text-brand);
 }
 .places {
   display: grid;
@@ -1062,7 +859,7 @@ h2 {
   text-align: center;
   color: var(--color-text-secondary);
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.2vw, 32px);
+  font-size: var(--text-tab);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -1072,8 +869,8 @@ h2 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: sepia(0.14) saturate(0.9);
-  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  filter: var(--filter-photo);
+  transition: transform 0.6s var(--ease-out);
 }
 .place:hover .photo img {
   transform: scale(1.03);
@@ -1096,25 +893,17 @@ h2 {
   letter-spacing: -0.02em;
   line-height: 1.35;
 }
-/* 가리키면 화살표가 나가는 쪽으로 살짝 움직인다 */
+/* 화살표는 흐리다가 가리키면 먹색 */
 .text svg,
 .stories svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--color-text-muted);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--color-text-muted);
   transition:
-    transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
-    stroke 0.3s ease;
+    transform 0.3s var(--ease-out),
+    color 0.3s ease;
 }
 .place:hover .text svg,
 .stories a:hover svg {
-  stroke: var(--color-text);
-  transform: translate(1px, -1px);
+  color: var(--color-text);
 }
 .summary {
   display: -webkit-box;
@@ -1186,7 +975,7 @@ h2 {
     grid-column: 1 / -1;
     justify-content: space-between;
   }
-  .caption > .cta {
+  .caption > .btn {
     grid-row: 2;
     grid-column: 2;
   }

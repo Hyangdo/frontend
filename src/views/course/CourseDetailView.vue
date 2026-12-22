@@ -318,7 +318,8 @@ section {
 }
 .time {
   flex: none;
-  font-family: var(--font-title);
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--text-lg);
   color: var(--color-text-brand);
 }
@@ -329,7 +330,6 @@ section {
   flex: none;
   width: 88px;
   height: 64px;
-  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 .route {

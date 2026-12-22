@@ -362,7 +362,6 @@ onBeforeUnmount(() => {
   position: relative;
   height: var(--map-height, 340px);
   overflow: hidden;
-  border-radius: var(--radius-lg);
   background: var(--color-bg-subtle);
 }
 .frame p {

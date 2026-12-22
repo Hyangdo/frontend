@@ -293,7 +293,6 @@ h1 {
   display: block;
   width: 100%;
   max-height: 440px;
-  border-radius: var(--radius-lg);
   object-fit: cover;
 }
 .photo figcaption {
