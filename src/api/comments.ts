@@ -1,8 +1,8 @@
 import type { Author, Page, PageQuery } from "./types";
 import { http } from "./http";
 
-/** 후기를 달 수 있는 대상. API 경로의 앞부분과 같다. */
-export type CommentTarget = "courses" | "place-posts";
+/** 후기를 달 수 있는 대상. API 경로의 앞부분과 같다. 자유게시판 글에서는 댓글이라고 부른다. */
+export type CommentTarget = "courses" | "place-posts" | "free-posts";
 
 export interface Comment {
   commentId: number;

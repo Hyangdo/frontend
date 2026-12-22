@@ -7,6 +7,11 @@ import { signIn } from "@/test/helpers";
 import Detail from "../FreePostDetailView.vue";
 import Form from "../FreePostFormView.vue";
 
+vi.mock("@/api/comments", () => ({
+  listComments: vi.fn().mockResolvedValue({ items: [], page: 1, size: 20, totalCount: 0 }),
+  createComment: vi.fn(),
+  deleteComment: vi.fn(),
+}));
 vi.mock("@/api/freePosts", () => ({
   createFreePost: vi.fn(),
   getFreePost: vi.fn(),

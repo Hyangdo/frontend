@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import {
   createComment,
@@ -11,11 +11,18 @@ import {
 import { fieldErrorMap, toApiError } from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 
-// 길이나 장소 추천 글에 달린 후기. 누구나 읽고, 회원이 쓰고, 작성자와 운영자가 지운다.
+// 길이나 장소 추천 글에 달린 후기, 자유게시판 글에 달린 댓글. 누구나 읽고, 회원이 쓰고, 작성자와 운영자가 지운다.
 const props = defineProps<{ target: CommentTarget; id: number }>();
 
 const auth = useAuthStore();
 const route = useRoute();
+
+/** 화면에서 부르는 이름. 자유게시판 글에서는 댓글, 길과 장소 추천 글에서는 후기. */
+const free = computed(() => props.target === "free-posts");
+const noun = computed(() => (free.value ? "댓글" : "후기"));
+/** 조사를 붙인 이름: ‘댓글을/후기를’, ‘댓글이/후기가’ */
+const obj = computed(() => (free.value ? "댓글을" : "후기를"));
+const subj = computed(() => (free.value ? "댓글이" : "후기가"));
 
 const comments = ref<Comment[]>([]);
 const total = ref(0);
@@ -38,7 +45,8 @@ async function load(next: number, signal?: AbortSignal) {
     total.value = result.totalCount;
     page.value = next;
   } catch (e) {
-    if (!signal?.aborted) loadError.value = toApiError(e)?.message ?? "후기를 불러오지 못했습니다.";
+    if (!signal?.aborted)
+      loadError.value = toApiError(e)?.message ?? `${obj.value} 불러오지 못했습니다.`;
   } finally {
     if (!signal?.aborted) loading.value = false;
   }
@@ -69,21 +77,21 @@ async function submit() {
   } catch (e) {
     const apiError = toApiError(e);
     error.value =
-      fieldErrorMap(apiError)?.content ?? apiError?.message ?? "후기를 남기지 못했습니다.";
+      fieldErrorMap(apiError)?.content ?? apiError?.message ?? `${obj.value} 남기지 못했습니다.`;
   } finally {
     saving.value = false;
   }
 }
 
 async function remove(comment: Comment) {
-  if (!window.confirm("이 후기를 삭제할까요?")) return;
+  if (!window.confirm(`이 ${obj.value} 삭제할까요?`)) return;
   error.value = "";
   try {
     await deleteComment(comment.commentId);
     comments.value = comments.value.filter((c) => c.commentId !== comment.commentId);
     total.value = Math.max(0, total.value - 1);
   } catch (e) {
-    error.value = toApiError(e)?.message ?? "후기를 삭제하지 못했습니다.";
+    error.value = toApiError(e)?.message ?? `${obj.value} 삭제하지 못했습니다.`;
   }
 }
 
@@ -92,11 +100,12 @@ const canDelete = (comment: Comment) =>
 </script>
 
 <template>
-  <!-- 홈의 구역과 같은 짜임. 먹선 아래 왼쪽에 제목과 수, 오른쪽에 쓰는 칸과 후기 목록 -->
-  <section class="section comments" aria-label="후기">
+  <!-- 길·장소 상세: 홈의 구역과 같은 짜임. 먹선 아래 왼쪽에 제목과 수, 오른쪽에 쓰는 칸과 후기 목록.
+       자유게시판 글: 글의 한 단을 그대로 이어받아, 먹선 아래 작은 제목과 쓰는 칸, 댓글 목록을 한 줄기로 쌓는다 -->
+  <section class="comments" :class="free ? 'stacked' : 'section'" :aria-label="noun">
     <header class="lede">
-      <h2>후기 <span class="count">{{ total }}</span></h2>
-      <p>다녀온 이야기와 도움이 될 정보</p>
+      <h2>{{ noun }} <span class="count">{{ total }}</span></h2>
+      <p v-if="!free">다녀온 이야기와 도움이 될 정보</p>
     </header>
 
     <div class="panel">
@@ -106,19 +115,23 @@ const canDelete = (comment: Comment) =>
           name="comment"
           rows="3"
           maxlength="500"
-          aria-label="후기 내용"
-          placeholder="다녀온 이야기나 도움이 될 정보를 남겨 주세요."
+          :aria-label="noun + ' 내용'"
+          :placeholder="
+            free
+              ? '답이나 보태고 싶은 이야기를 남겨 주세요.'
+              : '다녀온 이야기나 도움이 될 정보를 남겨 주세요.'
+          "
           :disabled="saving"
         ></textarea>
         <div class="row">
           <span class="label">{{ content.length }} / 500</span>
           <button type="submit" class="main" :disabled="saving || !content.trim()">
-            후기 남기기
+            {{ noun }} 남기기
           </button>
         </div>
       </form>
       <p v-else class="muted">
-        후기를 남기려면
+        {{ obj }} 남기려면
         <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink
         >해 주세요.
       </p>
@@ -142,13 +155,13 @@ const canDelete = (comment: Comment) =>
         </li>
       </ul>
       <p v-else-if="!loading && !loadError" class="muted">
-        아직 후기가 없습니다. 첫 후기를 남겨 보세요.
+        아직 {{ subj }} 없습니다. 첫 {{ obj }} 남겨 보세요.
       </p>
 
       <p v-if="loadError" role="alert">{{ loadError }}</p>
-      <p v-if="loading" class="muted" role="status">후기를 불러오는 중…</p>
+      <p v-if="loading" class="muted" role="status">{{ obj }} 불러오는 중…</p>
       <div v-else-if="comments.length < total">
-        <button type="button" @click="load(page + 1)">후기 더 보기</button>
+        <button type="button" @click="load(page + 1)">{{ noun }} 더 보기</button>
       </div>
     </div>
   </section>
@@ -158,6 +171,19 @@ const canDelete = (comment: Comment) =>
 .comments {
   margin-top: var(--space-section);
   margin-bottom: 0;
+}
+/* 한 단으로 쌓는 모양(자유게시판 글) */
+.stacked {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-rule);
+}
+.stacked h2 {
+  font-size: var(--text-xl);
+}
+.stacked .panel {
+  max-width: none;
 }
 h2,
 p {
