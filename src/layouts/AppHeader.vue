@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import logoUrl from "@/assets/logo.svg";
@@ -31,7 +31,33 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
+// 닉네임 펼침 메뉴: 누르면 열리고, 바깥을 누르거나 Esc를 누르거나 다른 화면으로 가면 닫힌다.
+const accountOpen = ref(false);
+const account = ref<HTMLElement>();
+const accountButton = ref<HTMLButtonElement>();
+function onOutside(event: PointerEvent) {
+  if (!account.value?.contains(event.target as Node)) accountOpen.value = false;
+}
+function onKey(event: KeyboardEvent) {
+  if (event.key !== "Escape" || !accountOpen.value) return;
+  accountOpen.value = false;
+  accountButton.value?.focus();
+}
+onMounted(() => {
+  document.addEventListener("pointerdown", onOutside);
+  document.addEventListener("keydown", onKey);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", onOutside);
+  document.removeEventListener("keydown", onKey);
+});
+watch(
+  () => route.fullPath,
+  () => (accountOpen.value = false),
+);
+
 async function logout() {
+  accountOpen.value = false;
   await auth.logout();
   await router.push({ name: "home" });
 }
@@ -53,20 +79,50 @@ async function logout() {
       </nav>
 
       <div class="side">
-        <!-- 서비스의 대표 동작. 홈의 링크 버튼과 같은 먹선 네모 -->
-        <RouterLink class="make" :to="{ name: 'course-maker' }"
-          >길 만들기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
-        ></RouterLink>
-        <template v-if="auth.isLoggedIn">
-          <RouterLink :to="{ name: 'mypage' }">{{ auth.member?.nickname }}</RouterLink>
-          <button type="button" class="link" @click="logout">로그아웃</button>
-        </template>
+        <div v-if="auth.isLoggedIn" ref="account" class="account">
+          <button
+            ref="accountButton"
+            type="button"
+            class="me"
+            aria-controls="account-menu"
+            :aria-expanded="accountOpen"
+            @click="accountOpen = !accountOpen"
+          >
+            <!-- 먹선 원 안의 사람. 길 만들기 먹선 버튼과 같은 선 -->
+            <span class="avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="9" r="3.6" />
+                <path d="M5.5 19.5c1.2-3.3 3.6-5 6.5-5s5.3 1.7 6.5 5" />
+              </svg>
+            </span>
+            <span class="nickname">{{ auth.member?.nickname }}</span>
+            <svg class="caret" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+          </button>
+          <!-- 먹선 상자. 가리키면 먹으로 채운다 -->
+          <div v-show="accountOpen" id="account-menu" class="account-menu">
+            <RouterLink :to="{ name: 'mypage' }"
+              >나의 공간
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+            ></RouterLink>
+            <RouterLink :to="{ name: 'my-info' }"
+              >내 정보
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+            ></RouterLink>
+            <button type="button" class="out" @click="logout">로그아웃</button>
+          </div>
+        </div>
         <template v-else>
           <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }"
             >로그인</RouterLink
           >
           <RouterLink :to="{ name: 'signup' }">회원가입</RouterLink>
         </template>
+        <!-- 서비스의 대표 동작. 로그인 여부와 관계없이 늘 오른쪽 끝에 둔다. 홈의 링크 버튼과 같은 먹선 네모 -->
+        <RouterLink class="make" :to="{ name: 'course-maker' }"
+          >길 만들기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+        ></RouterLink>
       </div>
     </div>
   </header>
@@ -117,7 +173,7 @@ async function logout() {
 }
 
 a,
-.link {
+.me {
   color: inherit;
   text-decoration: none;
   white-space: nowrap;
@@ -136,8 +192,8 @@ a,
 }
 
 .menu a,
-.side a:not(.make),
-.link {
+.side > a:not(.make),
+.me {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -153,8 +209,7 @@ a,
 }
 
 .menu a:hover,
-.side a:not(.make):hover,
-.link:hover,
+.side > a:not(.make):hover,
 .menu a.router-link-active {
   color: var(--color-text);
 }
@@ -165,13 +220,120 @@ a,
   display: none !important;
 }
 
+/* 닉네임 버튼. 내 닉네임은 다른 회원 메뉴보다 진하게 */
+.me {
+  gap: 10px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.caret {
+  /* 꺾쇠는 닉네임에 딸린 것이라 가깝게. 높이는 아이콘처럼 글자 가운데에 */
+  margin-left: -4px;
+  translate: 0 1px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.25s ease;
+}
+.me[aria-expanded="true"] .caret {
+  rotate: 180deg;
+}
+
+/* 닉네임 펼침 메뉴: 1px 먹선 상자, 고정폭 글자와 ↗. 가리키면 먹으로 채운다 */
+.account {
+  position: relative;
+}
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;
+  display: grid;
+  min-width: 200px;
+  border: 1px solid var(--color-text);
+  background: var(--color-bg);
+}
+.account-menu a,
+.account-menu .out {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 0;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text);
+  font:
+    500 var(--text-xs) / 1.4 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.account-menu a + a {
+  border-top: 1px solid var(--color-border);
+}
+.account-menu .out {
+  border-top: 1px solid var(--color-text);
+  color: var(--color-text-secondary);
+}
+.account-menu a:hover,
+.account-menu .out:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.account-menu svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  /* 한글은 줄 가운데보다 1px쯤 아래에 앉아, 아이콘을 그만큼 내려 닉네임 글자 가운데에 맞춘다 */
+  translate: 0 1px;
+}
+.avatar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
 /* 길 만들기: 1px 먹선 테두리의 각진 네모. 가리키거나 길 만들기 화면에 있으면 먹으로 채운다 */
 .make {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-right: 16px;
-  padding: 9px 12px 9px 14px;
+  height: 40px;
+  /* 상단바의 기준선은 메뉴·닉네임 글자의 가운데다. 한글이 1px쯤 아래에 앉는 만큼 내려 맞춘다 */
+  translate: 0 1px;
+  /* 앞 메뉴와는 24px(그 메뉴의 여백 16px + 8px), 화면 끝과는 16px */
+  margin: 0 16px 0 8px;
+  padding: 0 12px 0 14px;
   border: 1px solid var(--color-text);
   color: var(--color-text);
   font:
@@ -226,9 +388,19 @@ a,
   .side {
     flex-wrap: nowrap;
   }
-  .side a {
+  .side > a,
+  .nickname {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* 아이콘 때문에 상단바가 높아지지 않게 작게 */
+  .avatar {
+    width: 24px;
+    height: 24px;
+  }
+  .avatar svg {
+    width: 17px;
+    height: 17px;
   }
   .menu {
     order: 1;
