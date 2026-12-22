@@ -19,6 +19,7 @@ const route = useRoute();
 const props = defineProps<{
   editId?: string | null | string[];
   placePostId?: string | null | string[];
+  copyFrom?: string | null | string[];
 }>();
 const {
   load,
@@ -74,7 +75,10 @@ watch(
     sido.value = undefined;
     loading.value = false;
     if (id === undefined) {
-      await addPostPlace();
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      await copyCourse(controller.signal);
+      await addPostPlace(controller.signal);
       return;
     }
     if (typeof id !== "string" || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
@@ -109,6 +113,26 @@ watch(
   },
   { immediate: true },
 );
+/** ?copyFrom=이 있으면 그 길의 내용을 새 길로 채운다. 저장하면 내 길이 새로 생긴다. */
+async function copyCourse(signal: AbortSignal) {
+  const raw = props.copyFrom;
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) return;
+  loading.value = true;
+  try {
+    const course = await getCourse(Number(raw), signal);
+    if (signal.aborted) return;
+    title.value = course.title;
+    tags.value = [...course.hashtags];
+    sido.value = course.sidoCode;
+    load(course.items);
+    await nextTick();
+    if (course.items[0]) focus(course.items[0]);
+  } catch {
+    if (!signal.aborted) message.value = "따라 할 길을 불러오지 못했습니다. 새 길로 시작합니다.";
+  } finally {
+    if (!signal.aborted) loading.value = false;
+  }
+}
 /** ?placePostId=가 있으면 그 글의 장소를 마지막 일차 끝에 추가한다. 저장해야 길에 반영된다. */
 async function addPostPlace(signal?: AbortSignal) {
   const raw = props.placePostId;

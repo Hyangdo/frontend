@@ -128,6 +128,11 @@ async function act(action: "like" | "delete") {
               {{ course.liked ? "♥" : "♡" }} 좋아요 {{ course.likeCount }}
             </button>
             <RouterLink
+              class="btn"
+              :to="{ name: 'course-maker', query: { copyFrom: course.courseId } }"
+              >이 길 따라 하기</RouterLink
+            >
+            <RouterLink
               v-if="owner"
               class="btn"
               :to="{ name: 'course-maker', query: { courseId: course.courseId } }"

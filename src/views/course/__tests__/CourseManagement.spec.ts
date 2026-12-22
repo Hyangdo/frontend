@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useAuthStore } from "@/stores/auth";
 import {
+  createCourse,
   getCourse,
   deleteCourse,
   setCourseLike,
@@ -16,6 +17,7 @@ import List from "@/views/board/BoardView.vue";
 import router from "@/router";
 
 vi.mock("@/api/courses", () => ({
+  createCourse: vi.fn(),
   getCourse: vi.fn(),
   deleteCourse: vi.fn(),
   setCourseLike: vi.fn(),
@@ -118,6 +120,27 @@ it("작성자 수정 화면에서 기존 일차와 상세 입력을 유지해 �
   expect(updateCourse).toHaveBeenCalledWith(
     7,
     expect.objectContaining({ title: "새 제목", items: data.items, hashtags: ["가족"] }),
+  );
+  w.unmount();
+});
+it("다른 회원의 길을 따라 하면 새 길로 등록하고 원래 길은 고치지 않는다", async () => {
+  signIn(2);
+  vi.mocked(createCourse).mockResolvedValue(8);
+  const w = mount(Maker, { global, props: { copyFrom: "7" } });
+  await flushPromises();
+  expect(getCourse).toHaveBeenCalledWith(7, expect.anything());
+  expect((w.get(".meta input").element as HTMLInputElement).value).toBe("구미 산책");
+
+  await w.get("form").trigger("submit");
+  await flushPromises();
+  expect(updateCourse).not.toHaveBeenCalled();
+  expect(createCourse).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: "구미 산책",
+      sidoCode: "47",
+      hashtags: ["가족"],
+      items: data.items,
+    }),
   );
   w.unmount();
 });
