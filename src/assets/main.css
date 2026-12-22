@@ -399,6 +399,16 @@ form small:not(:empty) {
   color: var(--color-danger);
 }
 
+/* 화면에는 안 보이고 읽어 주기만 하는 글. 아이콘만 있는 버튼의 이름에 쓴다 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .muted {
   color: var(--color-text-muted);
   font-size: var(--text-sm);

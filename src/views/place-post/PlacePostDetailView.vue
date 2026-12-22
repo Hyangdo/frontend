@@ -232,6 +232,10 @@ async function openCart() {
 </template>
 
 <style scoped>
+/* 후기 구역은 이 화면의 글 폭에 맞춘다 */
+.comments {
+  margin-inline: 0;
+}
 .detail {
   max-width: 880px;
   padding-block: 32px 64px;
