@@ -132,7 +132,12 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
     <SidoTabs />
 
     <form class="row search" @submit.prevent="search">
-      <input v-model="keyword" type="search" aria-label="검색어" placeholder="제목으로 검색" />
+      <input
+        v-model="keyword"
+        type="search"
+        aria-label="검색어"
+        :placeholder="tab === 'course' ? '제목이나 해시태그로 검색' : '제목으로 검색'"
+      />
       <button type="submit">검색</button>
       <RouterLink
         v-if="tab !== 'free'"
@@ -164,7 +169,11 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
             ]"
           />
         </template>
-        <PlaceMapView v-else-if="result.tab === 'place' && mapView" :posts="result.page.items" />
+        <PlaceMapView
+          v-else-if="result.tab === 'place' && mapView"
+          :posts="result.page.items"
+          :total-count="result.page.totalCount"
+        />
         <template v-else-if="result.tab === 'place'">
           <EntryCard
             v-for="post in result.page.items"

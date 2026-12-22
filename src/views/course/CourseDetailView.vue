@@ -126,7 +126,8 @@ async function act(action: "like" | "delete") {
             <button :aria-pressed="course.liked" :disabled="busy" @click="act('like')">
               {{ course.liked ? "♥" : "♡" }} 좋아요 {{ course.likeCount }}
             </button>
-            <CopyLinkButton />
+            <!-- 나만 보기 길은 주소를 받아도 열 수 없다. -->
+            <CopyLinkButton v-if="course.visibility === 'PUBLIC'" />
             <RouterLink
               class="btn"
               :to="{ name: 'course-maker', query: { copyFrom: course.courseId } }"

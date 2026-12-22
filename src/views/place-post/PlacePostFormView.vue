@@ -195,22 +195,22 @@ async function submit() {
       <p v-if="fieldErrors.category" class="error">{{ fieldErrors.category }}</p>
 
       <label>
-        제목
-        <input v-model="title" name="title" maxlength="100" required />
-      </label>
-      <p v-if="fieldErrors.title" class="error">{{ fieldErrors.title }}</p>
-
-      <label>
-        소개 내용
-        <textarea v-model="content" name="content" rows="8" required></textarea>
-      </label>
-      <p v-if="fieldErrors.content" class="error">{{ fieldErrors.content }}</p>
-
-      <label>
         {{ placeLabel }} 이름
         <input v-model="placeName" name="placeName" required />
       </label>
       <p v-if="fieldErrors.placeName" class="error">{{ fieldErrors.placeName }}</p>
+
+      <PlaceSearch @pick="pickPlace" />
+      <p class="muted">
+        검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
+        <template v-if="point"
+          >(위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }})</template
+        >
+      </p>
+      <KakaoMap :center="center" :points="[]" :selection="point" @select="select" />
+      <p v-if="fieldErrors.lat || fieldErrors.lng" class="error">
+        {{ fieldErrors.lat || fieldErrors.lng }}
+      </p>
 
       <div class="card ai-draft">
         <label>
@@ -239,17 +239,17 @@ async function submit() {
         <p v-if="draftError" class="error" role="alert">{{ draftError }}</p>
       </div>
 
-      <PlaceSearch @pick="pickPlace" />
-      <p class="muted">
-        검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
-        <template v-if="point"
-          >(위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }})</template
-        >
-      </p>
-      <KakaoMap :center="center" :points="[]" :selection="point" @select="select" />
-      <p v-if="fieldErrors.lat || fieldErrors.lng" class="error">
-        {{ fieldErrors.lat || fieldErrors.lng }}
-      </p>
+      <label>
+        제목
+        <input v-model="title" name="title" maxlength="100" required />
+      </label>
+      <p v-if="fieldErrors.title" class="error">{{ fieldErrors.title }}</p>
+
+      <label>
+        소개 내용
+        <textarea v-model="content" name="content" rows="8" required></textarea>
+      </label>
+      <p v-if="fieldErrors.content" class="error">{{ fieldErrors.content }}</p>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
