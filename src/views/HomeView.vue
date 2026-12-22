@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
 import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
@@ -16,8 +16,7 @@ const courses = ref<CourseSummary[]>();
 const coursesFailed = ref(false);
 const selected = ref(0);
 const course = computed(() => courses.value?.[selected.value]);
-const days = computed(() => {
-  const items = course.value?.items ?? [];
+function daysOf({ items }: CourseSummary) {
   return [...new Set(items.map((p) => p.dayNo))]
     .sort((a, b) => a - b)
     .map((day) => ({
@@ -27,7 +26,205 @@ const days = computed(() => {
         .sort((a, b) => a.visitOrder - b.visitOrder)
         .map((p) => p.placeName),
     }));
+}
+
+// 추천 여행 루트는 화면에 붙어 있다. 스크롤 한 칸에 장소 사진 한 장씩 넘어가고,
+// 한 길의 사진을 다 넘기면 다음 길로 간다.
+const showcase = ref<HTMLElement>();
+const titles = ref<HTMLElement>();
+/** 모든 길의 사진을 방문 순서대로 한 줄로. 길마다 사진이 있는 장소 넷까지. */
+const shots = computed(() =>
+  (courses.value ?? []).flatMap((c, courseIndex) => {
+    const seen = new Set<string>();
+    return [...c.items]
+      .sort((a, b) => a.dayNo - b.dayNo || a.visitOrder - b.visitOrder)
+      .filter((item) => item.imageUrl && !seen.has(item.imageUrl) && seen.add(item.imageUrl))
+      .slice(0, 4)
+      .map((item) => ({ courseIndex, item }));
+  }),
+);
+/** 지금 보는 사진이 shots의 몇 번째인지 */
+const step = ref(0);
+/** 지금 길의 사진 더미와, 그중 맨 위에 올라온 사진 */
+const pile = computed(() => shots.value.filter((shot) => shot.courseIndex === selected.value));
+const top = computed(() => Math.max(0, pile.value.indexOf(shots.value[step.value]!)));
+/** 지도에서 크게 띄울 핀: 맨 위 사진의 장소 */
+const highlight = computed(() => {
+  const item = pile.value[top.value]?.item;
+  return item ? course.value?.items.indexOf(item) : undefined;
 });
+// 사진 더미. 맨 위 사진을 손으로 집어 끌 수 있고, 멀리 끌거나 휙 던지면 더미 밑으로 들어간다.
+// (움직임의 짜임은 Vue Bits의 Stack을 참고했다: 흩어진 더미 배치, 끄는 쪽으로 기우는 사진, 던지면 밖으로 나갔다가 밑으로 들어가기)
+/** 같은 사진에는 늘 같은 값이 나오는 0~1의 흩어짐 */
+const scatter = (seed: number) => {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+/** 이만큼 끌면 놓았을 때 밑으로 넘어간다(px) */
+const THROW = 90;
+const grab = reactive({
+  /** 집은 사진이 pile의 몇 번째인지. 안 집었으면 -1 */
+  card: -1,
+  x: 0,
+  y: 0,
+  /** 손을 놓아 밖으로 날아가는 중 */
+  flying: false,
+});
+/** 더미에서 k번째 사진의 자리. 사진마다 조금씩 어긋나게 놓이고, 뒤에 깔릴수록 작고 어둡다. */
+function lay(k: number) {
+  const count = pile.value.length;
+  const depth = (k - top.value + count) % count;
+  const rotate = (scatter(k + 3) - 0.5) * 16;
+  if (grab.card === k)
+    return {
+      // 끄는 쪽으로 기울고 살짝 들린다.
+      transform: `translate(${grab.x}px, ${grab.y}px) rotate(${rotate + Math.max(-14, Math.min(14, grab.x / 14))}deg) scale(1.04)`,
+      zIndex: count + 1,
+      transition: grab.flying ? "transform 0.28s ease-out" : "none",
+      cursor: "grabbing",
+    };
+  return {
+    transform: `translate(${(scatter(k + 1) - 0.5) * 34 + depth * 10}px, ${(scatter(k + 2) - 0.5) * 26 - depth * 9}px) rotate(${rotate}deg) scale(${1 - depth * 0.04})`,
+    zIndex: count - depth,
+    filter: depth ? `brightness(${1 - depth * 0.07})` : undefined,
+    "--wait": `${(count - 1 - depth) * 80}ms`,
+  };
+}
+let held: { startX: number; startY: number; moved: boolean; samples: [number, number, number][] };
+function onGrab(event: PointerEvent) {
+  if (event.button !== 0 || grab.card >= 0 || pile.value.length < 2) return;
+  held = {
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+    samples: [[event.clientX, event.clientY, event.timeStamp]],
+  };
+  window.addEventListener("pointermove", onDrag);
+  window.addEventListener("pointerup", onRelease);
+  window.addEventListener("pointercancel", onRelease);
+}
+function onDrag(event: PointerEvent) {
+  const dx = event.clientX - held.startX;
+  const dy = event.clientY - held.startY;
+  // 조금 움직인 것은 누르기로 친다.
+  if (!held.moved && Math.hypot(dx, dy) < 6) return;
+  held.moved = true;
+  Object.assign(grab, { card: top.value, x: dx, y: dy, flying: false });
+  held.samples.push([event.clientX, event.clientY, event.timeStamp]);
+  if (held.samples.length > 12) held.samples.shift();
+}
+function onRelease(event: PointerEvent) {
+  window.removeEventListener("pointermove", onDrag);
+  window.removeEventListener("pointerup", onRelease);
+  window.removeEventListener("pointercancel", onRelease);
+  if (!held.moved) return;
+  const dx = event.clientX - held.startX;
+  const dy = event.clientY - held.startY;
+  // 놓기 직전 0.1초의 빠르기(px/초)
+  const recent = held.samples.filter((sample) => event.timeStamp - sample[2] <= 100);
+  const [first, last] = [recent[0], recent[recent.length - 1]];
+  const seconds = first && last ? Math.max((last[2] - first[2]) / 1000, 0.008) : 1;
+  const vx = first && last ? (last[0] - first[0]) / seconds : 0;
+  const vy = first && last ? (last[1] - first[1]) / seconds : 0;
+  const distance = Math.hypot(dx, dy);
+  const flick = Math.hypot(vx, vy) > 600 && distance > 16 && vx * dx + vy * dy > 0;
+  if (event.type !== "pointerup" || (distance < THROW && !flick)) {
+    // 제자리로 튕겨 돌아간다.
+    grab.card = -1;
+    return;
+  }
+  // 끌던 쪽으로 더미 밖까지 날아갔다가, 다음 사진이 올라오면서 밑으로 들어간다.
+  const reach = (Math.hypot(window.innerWidth, window.innerHeight) * 0.18 + 220) / distance;
+  Object.assign(grab, { x: dx * reach, y: dy * reach, flying: true });
+  setTimeout(() => {
+    next();
+    grab.card = -1;
+  }, 260);
+}
+/** 끌고 난 뒤에 따라오는 click은 넘기기로 치지 않는다. */
+function onTap() {
+  if (held?.moved) return void (held.moved = false);
+  next();
+}
+onBeforeUnmount(() => {
+  window.removeEventListener("pointermove", onDrag);
+  window.removeEventListener("pointerup", onRelease);
+  window.removeEventListener("pointercancel", onRelease);
+});
+/** 붙어 있는 동안 스크롤할 수 있는 거리(px). 화면에 없거나 재지 못하면 0. */
+function travel() {
+  const height = showcase.value?.getBoundingClientRect().height ?? 0;
+  return Math.max(0, height - window.innerHeight);
+}
+/** 무대가 화면 위쪽에 닿기 전(위에 헤더가 보일 때)에는 아래쪽이 그만큼 잘린다. 잘린 높이(px). */
+const cut = ref(0);
+function onScroll() {
+  cut.value = Math.max(0, showcase.value?.getBoundingClientRect().top ?? 0);
+  const count = courses.value?.length ?? 0;
+  const distance = travel();
+  if (!count || !distance) return;
+  const progress = Math.min(
+    0.9999,
+    Math.max(0, -showcase.value!.getBoundingClientRect().top / distance),
+  );
+  // 사진이 하나도 없으면 스크롤한 만큼 길만 넘긴다.
+  if (!shots.value.length) return void (selected.value = Math.floor(progress * count));
+  step.value = Math.floor(progress * shots.value.length);
+  selected.value = shots.value[step.value]!.courseIndex;
+}
+onMounted(() => window.addEventListener("scroll", onScroll, { passive: true }));
+// 길을 불러와 무대가 그려지면 처음 자리를 한 번 잰다.
+watch(showcase, () => onScroll(), { flush: "post" });
+onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
+/** shots의 k번째 사진이 보이는 자리로 스크롤한다. */
+function show(k: number) {
+  const distance = travel();
+  const shot = shots.value[k];
+  if (!shot) return;
+  step.value = k;
+  selected.value = shot.courseIndex;
+  if (!distance) return;
+  const start = showcase.value!.getBoundingClientRect().top + window.scrollY;
+  window.scrollTo({
+    top: start + ((k + 0.5) / shots.value.length) * distance,
+    behavior: "smooth",
+  });
+}
+/** 더미를 누르거나 던지면 다음 사진으로, 지도의 사진 핀을 누르면 그 장소의 사진으로 간다. */
+function next() {
+  show((step.value + 1) % shots.value.length);
+}
+function pick(index: number) {
+  const item = course.value?.items[index];
+  const k = shots.value.findIndex((shot) => shot.item === item);
+  if (k >= 0) show(k);
+}
+// 고른 길의 제목이 제목 줄 가운데에 오게 옆으로 민다.
+watch(
+  selected,
+  (index) => {
+    const row = titles.value;
+    const title = row?.children[index] as HTMLElement | undefined;
+    if (!row || !title) return;
+    row.scrollTo?.({
+      left: title.offsetLeft - (row.clientWidth - title.offsetWidth) / 2,
+      behavior: "smooth",
+    });
+  },
+  { flush: "post" },
+);
+/** 제목을 누르면 그 길의 첫 사진으로 간다. */
+function go(index: number) {
+  const first = shots.value.findIndex((shot) => shot.courseIndex === index);
+  if (first >= 0) return show(first);
+  selected.value = index;
+}
+
+// 길은 제목, 사진 더미, 일정 글자에 가리지 않는 자리에 맞춘다. 넓은 화면은 더미가 오른쪽에, 좁은 화면은 아래에 있다.
+const narrow = window.matchMedia?.("(max-width: 800px)").matches ?? false;
+const padding = narrow
+  ? { top: 150, bottom: 400, left: 40, right: 40 }
+  : { top: 260, bottom: 200, left: window.innerWidth * 0.13, right: window.innerWidth * 0.38 };
 
 async function loadCourses() {
   coursesFailed.value = false;
@@ -38,17 +235,6 @@ async function loadCourses() {
   }
 }
 void loadCourses();
-
-/** 카드에 보여줄 장소 사진. 방문 순서대로 넷까지. */
-const photos = computed(() =>
-  [
-    ...new Set(
-      [...(course.value?.items ?? [])]
-        .sort((a, b) => a.dayNo - b.dayNo || a.visitOrder - b.visitOrder)
-        .flatMap((item) => item.imageUrl ?? []),
-    ),
-  ].slice(0, 4),
-);
 
 // 지역별 인기 장소: 지역 탭(?region=, ?sido=)에서 고른 곳의 장소 추천 글 1~3위
 const area = computed(() => readArea(route.query));
@@ -90,71 +276,110 @@ void loadStories();
 
 <template>
   <div class="home">
-    <section class="wrap block">
-      <div class="row head">
-        <h2>추천 여행 루트</h2>
-        <RouterLink v-if="courses?.length" class="btn pri" :to="{ name: 'course-maker' }"
-          >나만의 루트 만들기</RouterLink
-        >
-      </div>
+    <section v-if="coursesFailed || !courses?.length" class="wrap block">
+      <h2>추천 여행 루트</h2>
       <div v-if="coursesFailed" class="card">
         <p role="alert">인기 길을 불러오지 못했습니다.</p>
         <button type="button" @click="loadCourses">다시 시도</button>
       </div>
       <p v-else-if="!courses" role="status">인기 길을 불러오는 중…</p>
-      <div v-else-if="courses.length === 0" class="card empty">
+      <div v-else class="card empty">
         <p>첫 길을 만들어 보세요.</p>
         <RouterLink class="btn pri" :to="{ name: 'course-maker' }">길 만들기</RouterLink>
       </div>
-      <template v-else-if="course">
-        <div class="route">
+    </section>
+
+    <!-- 추천 여행 루트: 화면 가득 깔린 지도에는 작은 사진 핀을, 한쪽에는 그 길의 사진 더미를 둔다. 스크롤하면 사진이 한 장씩 넘어간다 -->
+    <section
+      v-else
+      ref="showcase"
+      class="showcase"
+      :style="{ '--steps': shots.length || courses.length * 2, '--cut': cut + 'px' }"
+      aria-label="추천 여행 루트"
+    >
+      <div v-if="course" class="stage">
+        <header class="marquee">
+          <span class="label">[ 추천 여행 루트 ]</span>
+          <RouterLink class="label" :to="{ name: 'course-maker' }"
+            >[ 나만의 루트 만들기 + ]</RouterLink
+          >
+          <nav ref="titles" class="pager" aria-label="추천 길 선택">
+            <button
+              v-for="(c, index) in courses"
+              :key="c.courseId"
+              type="button"
+              :aria-pressed="index === selected"
+              @click="go(index)"
+            >
+              {{ c.title }}<sup class="label">{{ SIDO[c.sidoCode] }}</sup>
+            </button>
+          </nav>
+        </header>
+
+        <!-- 뒤에 넓게 깔린 지도 -->
+        <div v-if="course.items[0]" class="backdrop">
           <BaseMap
-            v-if="course.items[0]"
             fit-route
             preview
             :center="course.items[0]"
             :points="course.items"
+            :padding="padding"
+            photo-pins
+            drift
+            :highlight="highlight"
+            @stop="pick"
           />
-          <div class="card route-detail">
-            <div class="row route-top">
-              <span class="chip">{{ SIDO[course.sidoCode] }}</span>
-              <div v-if="courses.length > 1" class="row pager" aria-label="추천 길 선택">
-                <button
-                  v-for="(c, index) in courses"
-                  :key="c.courseId"
-                  type="button"
-                  :aria-pressed="index === selected"
-                  @click="selected = index"
-                >
-                  {{ index + 1 }}
-                </button>
-              </div>
-            </div>
-            <h3>{{ course.title }}</h3>
-            <p v-for="d in days" :key="d.day">
+        </div>
+        <!-- 지금 길의 사진 더미. 맨 위가 지금 장소이고, 누르면 다음 장소로 넘어간다. -->
+        <div v-if="pile.length" :key="course.courseId" class="pile">
+          <button
+            type="button"
+            aria-label="다음 장소 사진 보기"
+            @pointerdown="onGrab"
+            @click="onTap"
+          >
+            <span
+              v-for="(shot, k) in pile"
+              :key="shot.item.imageUrl"
+              class="snap"
+              :class="{ top: k === top }"
+              :style="lay(k)"
+            >
+              <img
+                :src="shot.item.imageUrl"
+                alt=""
+                @error="($event.target as HTMLImageElement).closest('span')!.hidden = true"
+              />
+              <!-- 사진 설명. 첫 줄: 어디. 둘째 줄: 왼쪽 끝에 언제, 오른쪽 끝에 몇 번째 사진인지 -->
+              <span class="note">
+                <strong>{{ shot.item.placeName }}</strong>
+                <span class="meta">
+                  <span class="when">
+                    <span>{{ shot.item.dayNo }}일차</span>
+                    <span v-if="shot.item.visitTime">{{ shot.item.visitTime.slice(0, 5) }}</span>
+                  </span>
+                  <span>{{ k + 1 }}/{{ pile.length }}</span>
+                </span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <footer class="caption">
+          <div>
+            <span class="label"
+              >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
+              {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }}</span
+            >
+            <p v-for="d in daysOf(course)" :key="d.day">
               <strong>{{ d.day }}일차</strong> {{ d.names.join(" → ") }}
             </p>
-            <!-- 그 길의 장소 사진 몇 장. 꾸밈이라 읽어 주지 않는다. -->
-            <div v-if="photos.length" class="photos">
-              <img
-                v-for="url in photos"
-                :key="url"
-                :src="url"
-                alt=""
-                loading="lazy"
-                @error="($event.target as HTMLImageElement).hidden = true"
-              />
-            </div>
-            <div class="row route-actions">
-              <RouterLink
-                class="btn main"
-                :to="{ name: 'course-detail', params: { id: course.courseId } }"
-                >추천 게시글 바로가기</RouterLink
-              >
-            </div>
           </div>
-        </div>
-      </template>
+          <RouterLink class="label" :to="{ name: 'course-detail', params: { id: course.courseId } }"
+            >[ 길 보기 + ]</RouterLink
+          >
+        </footer>
+      </div>
     </section>
 
     <section class="wrap block">
@@ -238,52 +463,230 @@ h2 {
 .head {
   justify-content: space-between;
 }
-.route {
+/* 추천 여행 루트 */
+.showcase {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 지도 위에는 옅게 깐다 */
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 사진 한 장에 화면 4분의 1쯤 스크롤한다 */
+  height: calc(100vh + var(--steps) * 26vh);
+  margin-bottom: var(--space-section);
+}
+.stage {
+  position: sticky;
+  top: 0;
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 18px;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  overflow: hidden;
 }
-.route-detail {
-  display: flex;
-  flex-direction: column;
+/* 뒤에 화면 가득 깔린 지도 */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  /* 지도 안의 핀이 사진 더미 위로 올라오지 않게 한 층으로 묶는다 */
+  isolation: isolate;
+  --map-height: 100%;
+  --radius-lg: 0;
 }
-.route-top {
-  justify-content: space-between;
-  margin-bottom: 10px;
+/* 인쇄물처럼 빛이 바랜 색 */
+.backdrop :deep(canvas) {
+  filter: sepia(0.16) saturate(0.88) contrast(0.96);
 }
-h3 {
-  margin: 0;
+/* 종이 결을 깔고, 글자가 놓이는 위아래는 바탕색으로 풀어 준다 */
+.backdrop::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--color-bg) 70px, transparent 250px),
+    linear-gradient(0deg, var(--color-bg) 40px, transparent 190px), var(--grain-soft);
+  content: "";
+  /* 아래 지도의 사진 핀을 누를 수 있게 한다 */
+  pointer-events: none;
 }
-.route-detail p {
-  margin: 8px 0 0;
-  overflow-wrap: anywhere;
+.marquee,
+.caption {
+  position: relative;
+  z-index: 1;
 }
-.photos {
+.label {
+  color: var(--color-text-secondary);
+  font:
+    500 12px/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.label:hover {
+  color: var(--color-text-brand);
+}
+.marquee {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-top: 14px;
-}
-.photos img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-}
-/* 길 동작은 카드 맨 아래에 붙인다 */
-.route-actions {
-  margin-top: auto;
-  padding-top: 16px;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin-inline: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-text);
 }
 .pager {
-  gap: 6px;
+  display: flex;
+  grid-column: 1 / -1;
+  gap: clamp(28px, 5vw, 72px);
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .pager button {
-  min-width: 36px;
-  min-height: 36px;
+  flex: none;
+  min-height: 0;
   padding: 0;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-disabled);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5.4vw, 80px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  white-space: nowrap;
+  transition: color 0.4s ease;
+}
+.pager button[aria-pressed="true"],
+.pager button:hover {
+  color: var(--color-text);
+}
+.pager sup {
+  margin-left: 8px;
+  vertical-align: super;
+}
+/* 사진 더미: 폴라로이드 몇 장을 한자리에 겹쳐 쌓는다 */
+.pile {
+  --size: clamp(240px, 23vw, 460px);
+  /* 종이 테두리의 너비와, 사진과 글 사이의 여백 */
+  --edge: calc(var(--size) * 0.035);
+  --gap: calc(var(--size) * 0.042);
+  position: absolute;
+  /* 오른쪽 가운데. 제목 줄만큼 조금 내려 잡는다 */
+  top: 54%;
+  right: 7%;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+.pile button {
+  position: relative;
+  display: block;
+  width: var(--size);
+  /* 테두리 + 사진 + 여백 + 글 두 줄(1.3 × 두 크기) + 여백 */
+  height: calc(
+    var(--size) - var(--edge) + var(--gap) * 2 + var(--size) * 0.008 + var(--size) * 0.052 * 1.3 +
+      max(10px, var(--size) * 0.034) * 1.3
+  );
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  /* 사진을 끌 때 화면이 같이 밀리거나 글자가 잡히지 않게 한다 */
+  touch-action: none;
+  user-select: none;
+}
+/* 네모난 초점 테두리는 삐딱한 사진과 어긋나 보인다. 키보드로 왔을 때는 맨 위 사진을 살짝 들어 알린다. */
+.pile button:focus-visible {
+  outline: none;
+}
+.pile button:focus-visible .snap {
+  box-shadow:
+    0 0 0 2px var(--color-focus-ring),
+    0 16px 30px rgb(28 28 30 / 26%);
+}
+.snap {
+  position: absolute;
+  inset: 0;
+  /* 위와 양옆의 테두리 너비는 같다 */
+  padding: var(--edge) var(--edge) 0;
+  background: var(--grain-soft), var(--color-surface);
+  box-shadow:
+    0 1px 2px rgb(28 28 30 / 22%),
+    0 16px 30px rgb(28 28 30 / 26%);
+  /* 살짝 넘쳤다가 제자리로 돌아온다 */
+  transition:
+    transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.4s ease;
+  /* 길이 바뀌면 뒤 장부터 차례로 떨어져 쌓인다 */
+  animation: drop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  animation-delay: var(--wait);
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(10deg);
+  }
+}
+.snap img {
+  display: block;
+  width: 100%;
+  /* 브라우저의 그림 끌기가 끼어들지 않게 한다 */
+  pointer-events: none;
+  aspect-ratio: 1;
+  object-fit: cover;
+  filter: sepia(0.14) saturate(0.9);
+}
+/* 사진 설명. 덜어 낼 것은 덜고, 남은 것은 한 서체와 두 크기로 한 격자에 맞춘다.
+   - 글줄의 양 끝은 사진의 양 끝에 맞춘다.
+   - 작은 글자(언제, 몇 번째)는 크기와 색이 같고 한 글줄에 놓는다. 혼자 떠 있는 글자를 두지 않는다.
+   - 사진과 글 사이, 글과 종이 끝 사이의 여백은 같다. */
+.note {
+  display: grid;
+  gap: calc(var(--size) * 0.008);
+  padding-block: var(--gap);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: left;
+}
+/* 밑에 깔린 사진의 글자가 옆으로 삐져나와 보이지 않게, 맨 위 사진의 설명만 보인다 */
+.snap:not(.top) .note {
+  visibility: hidden;
+}
+.note strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: calc(var(--size) * 0.052);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note .meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: max(10px, calc(var(--size) * 0.034));
+  letter-spacing: 0.01em;
+}
+.note .when {
+  display: flex;
+  gap: 0.7em;
+}
+.caption {
+  display: flex;
+  /* 화면 아래가 잘려 있는 동안에는 그만큼 올려서 보이게 한다 */
+  transform: translateY(calc(-1 * var(--cut)));
+  /* 가운데 칸은 지도와 사진 더미의 자리라, 맨 아래 칸에 둔다 */
+  grid-row: 3;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+.caption p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 .empty {
   display: grid;
@@ -360,9 +763,16 @@ h3 {
   overflow-wrap: anywhere;
 }
 @media (max-width: 800px) {
-  .route,
   .places {
     grid-template-columns: 1fr;
+  }
+  /* 좁은 화면: 더미를 아래쪽 가운데에 작게 */
+  .pile {
+    --size: 42vw;
+    top: auto;
+    right: 50%;
+    bottom: 152px;
+    transform: translateX(50%);
   }
 }
 </style>
