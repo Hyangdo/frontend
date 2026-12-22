@@ -57,7 +57,6 @@ img {
   height: 70px;
   /* 카드 높이를 키우지 않게 위아래 여백 안으로 넣는다. */
   margin-block: -6px;
-  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 strong {

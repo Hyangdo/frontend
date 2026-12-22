@@ -77,7 +77,6 @@ h2 {
 .view {
   height: var(--street-height, 340px);
   overflow: hidden;
-  border-radius: var(--radius-lg);
   background: var(--color-bg-subtle);
 }
 /* 로드뷰가 만드는 조작 요소를 숨긴다: 확대·나침반 단추, 이동 화살표, 도로 이름, 미니맵 */

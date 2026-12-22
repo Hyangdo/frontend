@@ -16,11 +16,11 @@ function to(region?: string, sido?: string) {
 <template>
   <div class="area-tabs">
     <nav aria-label="권역 선택">
-      <RouterLink class="pill" :to="to()" :aria-current="!area.region ? 'true' : undefined"
+      <RouterLink class="tab" :to="to()" :aria-current="!area.region ? 'true' : undefined"
         >전체</RouterLink
       >
       <RouterLink
-        class="pill"
+        class="tab"
         v-for="region in REGIONS"
         :key="region.key"
         :to="to(region.key)"
@@ -52,13 +52,13 @@ function to(region?: string, sido?: string) {
   display: grid;
   gap: 8px;
 }
+/* 권역은 큰 명조 탭, 시·도는 고정폭 필터. 좁은 화면에서는 줄을 바꿔, 고른 것이 화면 밖으로 숨지 않게 한다 */
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0 clamp(20px, 3vw, 44px);
 }
-.sub .pill {
-  padding: 4px 12px;
-  background: none;
+.sub {
+  gap: 4px 20px;
 }
 </style>

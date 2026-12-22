@@ -163,7 +163,8 @@ th {
   white-space: nowrap;
 }
 .rank {
-  font-family: var(--font-title);
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 20px;
   color: var(--color-text-brand);
 }

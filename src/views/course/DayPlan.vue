@@ -177,7 +177,6 @@ article button {
 }
 .empty {
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
   padding: 48px 12px;
   text-align: center;
   color: var(--color-text-muted);

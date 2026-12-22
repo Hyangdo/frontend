@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import logoUrl from "@/assets/logo.svg";
+import ArrowIcon from "@/components/ArrowIcon.vue";
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -96,20 +97,14 @@ async function logout() {
               </svg>
             </span>
             <span class="nickname">{{ auth.member?.nickname }}</span>
-            <svg class="caret" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="icon caret" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m7 10 5 5 5-5" />
             </svg>
           </button>
           <!-- 먹선 상자. 가리키면 먹으로 채운다 -->
           <div v-show="accountOpen" id="account-menu" class="account-menu">
-            <RouterLink :to="{ name: 'mypage' }"
-              >나의 공간
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-            ></RouterLink>
-            <RouterLink :to="{ name: 'my-info' }"
-              >내 정보
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-            ></RouterLink>
+            <RouterLink :to="{ name: 'mypage' }">나의 공간 <ArrowIcon /></RouterLink>
+            <RouterLink :to="{ name: 'my-info' }">내 정보 <ArrowIcon /></RouterLink>
             <button type="button" class="out" @click="logout">로그아웃</button>
           </div>
         </div>
@@ -120,9 +115,10 @@ async function logout() {
           <RouterLink :to="{ name: 'signup' }">회원가입</RouterLink>
         </template>
         <!-- 서비스의 대표 동작. 로그인 여부와 관계없이 늘 오른쪽 끝에 둔다. 홈의 링크 버튼과 같은 먹선 네모 -->
-        <RouterLink class="make" :to="{ name: 'course-maker' }"
+        <RouterLink class="btn make" :to="{ name: 'course-maker' }"
           >나만의 길 만들기
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" /></svg
         ></RouterLink>
       </div>
     </div>
@@ -233,11 +229,7 @@ a,
   translate: 0 1px;
   width: 14px;
   height: 14px;
-  fill: none;
-  stroke: var(--color-text-muted);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--color-text-muted);
   transition: rotate 0.25s ease;
 }
 .me[aria-expanded="true"] .caret {
@@ -254,7 +246,7 @@ a,
   right: 16px;
   display: grid;
   min-width: 200px;
-  border: 1px solid var(--color-text);
+  border: 1px solid var(--color-rule);
   background: var(--color-bg);
 }
 .account-menu a,
@@ -266,19 +258,11 @@ a,
   min-height: 0;
   padding: 11px 14px;
   border: 0;
-  border-radius: 0;
   background: none;
-  box-shadow: none;
   color: var(--color-text);
-  font:
-    500 var(--text-xs) / 1.4 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
+  font: 500 var(--text-xs) / 1.4 var(--font-mono);
   letter-spacing: 0.06em;
   text-align: left;
-  cursor: pointer;
   transition:
     background 0.2s ease,
     color 0.2s ease;
@@ -287,7 +271,7 @@ a,
   border-top: 1px solid var(--color-border);
 }
 .account-menu .out {
-  border-top: 1px solid var(--color-text);
+  border-top: 1px solid var(--color-rule);
   color: var(--color-text-secondary);
 }
 .account-menu a:hover,
@@ -298,11 +282,6 @@ a,
 .account-menu svg {
   width: 14px;
   height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .avatar {
   display: inline-grid;
@@ -326,29 +305,11 @@ a,
 
 /* 길 만들기: 1px 먹선 테두리의 각진 네모. 가리키거나 길 만들기 화면에 있으면 먹으로 채운다 */
 .make {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
   /* 상단바의 기준선은 메뉴·닉네임 글자의 가운데다. 한글이 1px쯤 아래에 앉는 만큼 내려 맞춘다 */
   translate: 0 1px;
   /* 앞 메뉴와는 24px(그 메뉴의 여백 16px + 8px), 화면 끝과는 16px */
   margin: 0 16px 0 8px;
-  padding: 0 12px 0 14px;
-  border: 1px solid var(--color-text);
-  color: var(--color-text);
-  font:
-    500 var(--text-xs) / 1.4 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-  letter-spacing: 0.06em;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease;
 }
-.make:hover,
 .make.router-link-active {
   background: var(--color-text);
   color: var(--color-bg);
@@ -356,10 +317,6 @@ a,
 .make svg {
   width: 14px;
   height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
 }
 
 /* 좁은 화면: 로고와 회원 메뉴를 한 줄에, 주 메뉴는 아래 한 줄로 두고 넘치면 가로로 넘겨 본다.
