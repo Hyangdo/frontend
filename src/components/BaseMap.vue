@@ -607,4 +607,17 @@ onBeforeUnmount(() => {
 .map.settling :deep(.maplibregl-marker) {
   filter: opacity(0);
 }
+/* 확대·축소·나침반 단추: 둥근 흰 상자 대신 다른 버튼과 같은 각진 먹선 네모 */
+.map :deep(.maplibregl-ctrl-group) {
+  border: 1px solid var(--color-rule);
+  border-radius: 0;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+.map :deep(.maplibregl-ctrl-group button) {
+  border-radius: 0;
+}
+.map :deep(.maplibregl-ctrl-group button + button) {
+  border-top: 1px solid var(--color-rule);
+}
 </style>

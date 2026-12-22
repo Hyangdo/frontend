@@ -92,64 +92,87 @@ const canDelete = (comment: Comment) =>
 </script>
 
 <template>
-  <section class="comments" aria-label="후기">
-    <h2>후기 <span class="muted">{{ total }}</span></h2>
+  <!-- 홈의 구역과 같은 짜임. 먹선 아래 왼쪽에 제목과 수, 오른쪽에 쓰는 칸과 후기 목록 -->
+  <section class="section comments" aria-label="후기">
+    <header class="lede">
+      <h2>후기 <span class="count">{{ total }}</span></h2>
+      <p>다녀온 이야기와 도움이 될 정보</p>
+    </header>
 
-    <form v-if="auth.isLoggedIn" class="write" @submit.prevent="submit">
-      <textarea
-        v-model="content"
-        name="comment"
-        rows="3"
-        maxlength="500"
-        aria-label="후기 내용"
-        placeholder="다녀온 이야기나 도움이 될 정보를 남겨 주세요."
-        :disabled="saving"
-      ></textarea>
-      <div class="row">
-        <span class="muted">{{ content.length }} / 500</span>
-        <button type="submit" class="pri" :disabled="saving || !content.trim()">후기 남기기</button>
-      </div>
-    </form>
-    <p v-else class="muted">
-      후기를 남기려면
-      <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink>해
-      주세요.
-    </p>
-    <p v-if="error" role="alert">{{ error }}</p>
-
-    <ul v-if="comments.length">
-      <li v-for="comment in comments" :key="comment.commentId" class="card">
+    <div class="panel">
+      <form v-if="auth.isLoggedIn" class="write" @submit.prevent="submit">
+        <textarea
+          v-model="content"
+          name="comment"
+          rows="3"
+          maxlength="500"
+          aria-label="후기 내용"
+          placeholder="다녀온 이야기나 도움이 될 정보를 남겨 주세요."
+          :disabled="saving"
+        ></textarea>
         <div class="row">
-          <strong>{{ comment.author.nickname }}</strong>
-          <span class="muted">{{ comment.createdAt.slice(0, 10) }}</span>
-          <button v-if="canDelete(comment)" type="button" class="delete" @click="remove(comment)">
-            삭제
+          <span class="label">{{ content.length }} / 500</span>
+          <button type="submit" class="main" :disabled="saving || !content.trim()">
+            후기 남기기
           </button>
         </div>
-        <p>{{ comment.content }}</p>
-      </li>
-    </ul>
-    <p v-else-if="!loading && !loadError" class="muted">
-      아직 후기가 없습니다. 첫 후기를 남겨 보세요.
-    </p>
+      </form>
+      <p v-else class="muted">
+        후기를 남기려면
+        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">로그인</RouterLink
+        >해 주세요.
+      </p>
+      <p v-if="error" role="alert">{{ error }}</p>
 
-    <p v-if="loadError" role="alert">{{ loadError }}</p>
-    <p v-if="loading" class="muted" role="status">후기를 불러오는 중…</p>
-    <button v-else-if="comments.length < total" type="button" @click="load(page + 1)">
-      후기 더 보기
-    </button>
+      <ul v-if="comments.length">
+        <li v-for="comment in comments" :key="comment.commentId">
+          <div class="row">
+            <strong>{{ comment.author.nickname }}</strong>
+            <span class="label">{{ comment.createdAt.slice(0, 10).replaceAll("-", ".") }}</span>
+            <button
+              v-if="canDelete(comment)"
+              type="button"
+              class="danger delete"
+              @click="remove(comment)"
+            >
+              삭제
+            </button>
+          </div>
+          <p>{{ comment.content }}</p>
+        </li>
+      </ul>
+      <p v-else-if="!loading && !loadError" class="muted">
+        아직 후기가 없습니다. 첫 후기를 남겨 보세요.
+      </p>
+
+      <p v-if="loadError" role="alert">{{ loadError }}</p>
+      <p v-if="loading" class="muted" role="status">후기를 불러오는 중…</p>
+      <div v-else-if="comments.length < total">
+        <button type="button" @click="load(page + 1)">후기 더 보기</button>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .comments {
-  display: grid;
-  gap: 12px;
-  margin-top: 40px;
+  margin-top: var(--space-section);
+  margin-bottom: 0;
 }
 h2,
 p {
   margin: 0;
+}
+/* 후기 수는 제목 옆에 작은 고정폭으로 */
+.count {
+  color: var(--color-text-muted);
+  font: 500 var(--text-md) / 1 var(--font-mono);
+  letter-spacing: 0;
+}
+.panel {
+  display: grid;
+  gap: 16px;
+  max-width: 48rem;
 }
 .write {
   display: grid;
@@ -161,12 +184,15 @@ p {
 textarea {
   resize: vertical;
 }
+/* 후기는 카드 없이 얇은 선으로 나눈다 */
 ul {
-  display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+li {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
 }
 li p {
   margin-top: 6px;
@@ -177,6 +203,5 @@ li p {
   min-height: 0;
   margin-left: auto;
   padding: 4px 10px;
-  font-size: var(--text-sm);
 }
 </style>
