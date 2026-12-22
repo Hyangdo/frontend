@@ -40,6 +40,8 @@ export interface PlacePostQuery extends PageQuery {
   keyword?: string;
   sort?: "latest" | "score";
   mine?: boolean;
+  /** true면 내가 좋아요한 글만 */
+  liked?: boolean;
 }
 
 export async function listPlacePosts(params: PlacePostQuery = {}, signal?: AbortSignal) {

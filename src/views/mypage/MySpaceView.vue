@@ -12,7 +12,7 @@ import PagerNav from "@/components/PagerNav.vue";
 import TabNav from "@/components/TabNav.vue";
 import { SIDO } from "@/constants/sido";
 
-type Tab = "course" | "place" | "free";
+type Tab = "course" | "place" | "free" | "liked-course" | "liked-place";
 type Result =
   | { tab: "course"; page: Page<CourseSummary> }
   | { tab: "place"; page: Page<PlacePostSummary> }
@@ -22,13 +22,15 @@ const TABS: { tab: Tab; label: string }[] = [
   { tab: "course", label: "내가 작성한 길" },
   { tab: "place", label: "내가 작성한 장소" },
   { tab: "free", label: "내가 작성한 게시글" },
+  { tab: "liked-course", label: "좋아요한 길" },
+  { tab: "liked-place", label: "좋아요한 장소" },
 ];
 
 const route = useRoute();
 
-const tab = computed<Tab>(() =>
-  route.query.tab === "place" || route.query.tab === "free" ? route.query.tab : "course",
-);
+const tab = computed<Tab>(() => TABS.find((t) => t.tab === route.query.tab)?.tab ?? "course");
+/** 좋아요한 글 탭이다. 내가 쓴 글이 아니라 좋아요한 글을 보여준다. */
+const liked = computed(() => tab.value.startsWith("liked-"));
 
 const result = ref<Result>();
 const error = ref("");
@@ -40,15 +42,18 @@ watch(
     result.value = undefined;
     error.value = "";
     const pageNo = Number(q.page);
-    const params = { page: Number.isSafeInteger(pageNo) && pageNo > 0 ? pageNo : 1, mine: true };
+    const params = {
+      page: Number.isSafeInteger(pageNo) && pageNo > 0 ? pageNo : 1,
+      ...(liked.value ? { liked: true } : { mine: true }),
+    };
     const controller = new AbortController();
     cleanup(() => controller.abort());
     const signal = controller.signal;
     try {
       let next: Result;
-      if (tab.value === "course") {
+      if (tab.value === "course" || tab.value === "liked-course") {
         next = { tab: "course", page: await listCourses(params, signal) };
-      } else if (tab.value === "place") {
+      } else if (tab.value === "place" || tab.value === "liked-place") {
         next = { tab: "place", page: await listPlacePosts(params, signal) };
       } else {
         next = { tab: "free", page: await listFreePosts(params, signal) };
@@ -71,6 +76,8 @@ const tabItems = computed(() =>
 );
 const tags = (hashtags: string[]) => hashtags.map((t) => "#" + t).join(" ");
 const day = (dateTime: string) => dateTime.slice(0, 10);
+/** 좋아요한 글은 남이 쓴 글이라 작성자를 덧붙인다. */
+const by = (nickname: string) => (liked.value ? ` · ${nickname}` : "");
 </script>
 
 <template>
@@ -80,13 +87,13 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
       <RouterLink class="btn" :to="{ name: 'my-info' }">내 정보</RouterLink>
     </header>
 
-    <TabNav label="내가 작성한 글 선택" :items="tabItems" />
+    <TabNav label="나의 글 선택" :items="tabItems" />
 
     <LoadState
       :loading="!result"
       :error="error"
       loading-text="목록을 불러오는 중…"
-      empty-text="아직 작성한 글이 없습니다."
+      :empty-text="liked ? '아직 좋아요한 글이 없습니다.' : '아직 작성한 글이 없습니다.'"
       :empty="result?.page.items.length === 0"
       @retry="retry++"
     >
@@ -97,13 +104,17 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
             :key="course.courseId"
             :to="{ name: 'course-detail', params: { id: course.courseId } }"
             :title="course.title"
-            :chips="[
-              course.visibility === 'PRIVATE' ? '나만 보기' : '전체 공개',
-              SIDO[course.sidoCode],
-            ]"
+            :chips="
+              liked
+                ? [SIDO[course.sidoCode]]
+                : [
+                    course.visibility === 'PRIVATE' ? '나만 보기' : '전체 공개',
+                    SIDO[course.sidoCode],
+                  ]
+            "
             :lines="[
               tags(course.hashtags),
-              `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${day(course.createdAt)}`,
+              `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount}${by(course.author.nickname)} · ${day(course.createdAt)}`,
             ]"
           />
         </template>
@@ -114,7 +125,9 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
             :to="{ name: 'place-post-detail', params: { id: post.postId } }"
             :title="post.title"
             :chips="[CATEGORY_LABELS[post.category], SIDO[post.sidoCode]]"
-            :lines="[`${post.placeName} · 좋아요 ${post.likeCount} · ${day(post.createdAt)}`]"
+            :lines="[
+              `${post.placeName} · 좋아요 ${post.likeCount}${by(post.author.nickname)} · ${day(post.createdAt)}`,
+            ]"
           />
         </template>
         <template v-else>
