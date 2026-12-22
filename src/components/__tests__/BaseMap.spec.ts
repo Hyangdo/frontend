@@ -22,7 +22,6 @@ it("지도를 누른 좌표와 누른 이름 핀을 알리고, 길이 바뀌면 
     getSource = () => ({ setData: vi.fn() });
     fitBounds = vi.fn();
     flyTo = vi.fn();
-    jumpTo = vi.fn();
   }
   class FakePin {
     remove = vi.fn();

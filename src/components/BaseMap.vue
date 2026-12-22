@@ -171,9 +171,10 @@ onMounted(async () => {
       );
       draw(props.points);
 
+      // 가운데가 바뀌면 뚝 끊어 옮기지 않고 그곳으로 미끄러져 간다.
       const stopCenter = watch(
         () => props.center,
-        (p) => map.jumpTo({ center: at(p) }),
+        (p) => map.flyTo({ center: at(p), duration: calm ? 0 : 900 }),
         { deep: true },
       );
 
