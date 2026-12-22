@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ focus: [point: Point] }>();
 
-const { days, active, addDay, removeDay, movePlace, removePlace } = props.plan;
+const { days, active, addDay, removeDay, movePlace, movePlaceToDay, removePlace } = props.plan;
 const day = computed(() => days.value[active.value]!);
 // 일차 안에서만 더한 직선 거리. 장소를 넣고 빼거나 순서를 바꾸면 다시 계산된다.
 const dayKm = computed(() => routeKm(day.value));
@@ -24,6 +24,12 @@ function placeError(index: number) {
   return Object.entries(props.errors).find(([key]) =>
     key.startsWith("items[" + (offset.value + index) + "]."),
   )?.[1];
+}
+/** 고른 일차 끝으로 옮긴다. 고른 뒤에는 선택 상자를 안내 문구로 되돌린다. */
+function moveToDay(index: number, event: Event) {
+  const select = event.target as HTMLSelectElement;
+  if (select.value !== "") movePlaceToDay(active.value, index, Number(select.value));
+  select.value = "";
 }
 function selectDay(index: number) {
   active.value = index;
@@ -90,6 +96,18 @@ function selectDay(index: number) {
         </button>
         <button type="button" aria-label="장소 삭제" @click.stop="removePlace(active, i)">×</button>
       </div>
+      <select
+        v-if="days.length > 1"
+        class="move"
+        :aria-label="p.placeName + ' 다른 일차로 옮기기'"
+        @click.stop
+        @change="moveToDay(i, $event)"
+      >
+        <option value="">다른 일차로 옮기기</option>
+        <template v-for="(_, d) in days" :key="d">
+          <option v-if="d !== active" :value="d">{{ d + 1 }}일차로</option>
+        </template>
+      </select>
       <div class="row times">
         <label>방문 시간<input v-model="p.visitTime" type="time" /></label>
         <label
@@ -153,6 +171,10 @@ article button {
 }
 .times {
   margin: 12px 0;
+}
+.move {
+  margin-top: 12px;
+  font-size: var(--text-sm);
 }
 .empty {
   border: 1px dashed var(--line);

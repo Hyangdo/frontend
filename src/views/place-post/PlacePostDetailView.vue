@@ -11,6 +11,7 @@ import {
   type PlacePostDetail,
 } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
+import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
@@ -107,7 +108,8 @@ async function openCart() {
         <div class="row">
           <span class="chip">{{ CATEGORY_LABELS[post.category] }}</span>
           <span class="chip">{{ SIDO[post.sidoCode] }}</span>
-          <div class="cart">
+          <div class="cart row">
+            <CopyLinkButton />
             <button type="button" :aria-expanded="cart" @click="openCart">내 길에 담기</button>
             <div v-if="cart" class="card cart-panel">
               <p v-if="cartError" role="alert">{{ cartError }}</p>

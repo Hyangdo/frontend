@@ -43,3 +43,22 @@ it("이름과 좌표를 검증하고 선택 입력의 빈 값은 null로 보낸�
     memo: null,
   });
 });
+it("장소를 다른 일차 끝으로 옮긴다", () => {
+  const draft = useItinerary();
+  draft.addPlace(point, "하나");
+  draft.addPlace(point, "둘");
+  draft.addDay();
+  draft.addPlace(point, "셋");
+
+  draft.movePlaceToDay(0, 0, 1);
+  expect(draft.items().map((p) => [p.dayNo, p.visitOrder, p.placeName])).toEqual([
+    [1, 1, "둘"],
+    [2, 1, "셋"],
+    [2, 2, "하나"],
+  ]);
+  // 같은 일차나 없는 일차로는 옮기지 않는다.
+  draft.movePlaceToDay(1, 0, 1);
+  draft.movePlaceToDay(1, 0, 5);
+  expect(draft.items()).toHaveLength(3);
+  expect(draft.days.value[1]!.map((p) => p.placeName)).toEqual(["셋", "하나"]);
+});
