@@ -22,6 +22,8 @@ export interface PlacePostDetail extends PlacePostInput {
   liked: boolean;
   createdAt: string;
   updatedAt: string;
+  /** 대표 사진. 서버가 저장할 때 한국관광공사 TourAPI에서 찾으며, 못 찾은 글에는 없다. */
+  imageUrl?: string;
 }
 
 /** 목록 항목. 본문 대신 앞 60자 summary를 준다. */
@@ -33,6 +35,7 @@ export interface PlacePostSummary extends Omit<PlacePostInput, "content"> {
   likeCount: number;
   score: number;
   createdAt: string;
+  imageUrl?: string;
 }
 export interface PlacePostQuery extends PageQuery {
   /** 시·도 하나 또는 쉼표로 이은 여러 개(권역) */

@@ -182,6 +182,15 @@ async function openCart() {
         <p v-if="error" role="alert">{{ error }}</p>
       </header>
 
+      <figure v-if="post.imageUrl" class="photo">
+        <img
+          :src="post.imageUrl"
+          :alt="post.placeName"
+          @error="($event.target as HTMLImageElement).parentElement!.hidden = true"
+        />
+        <figcaption class="muted">사진: 한국관광공사</figcaption>
+      </figure>
+
       <p class="content">{{ post.content }}</p>
 
       <section>
@@ -274,6 +283,21 @@ h1 {
 }
 .place-head h2 {
   margin: 0;
+}
+.photo {
+  margin: 0 0 24px;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+.photo figcaption {
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  text-align: right;
 }
 .content {
   margin-block: 0 32px;

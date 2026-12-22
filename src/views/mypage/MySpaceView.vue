@@ -125,6 +125,7 @@ const by = (nickname: string) => (liked.value ? ` · ${nickname}` : "");
             :to="{ name: 'place-post-detail', params: { id: post.postId } }"
             :title="post.title"
             :chips="[CATEGORY_LABELS[post.category], SIDO[post.sidoCode]]"
+            :image="post.imageUrl"
             :lines="[
               `${post.placeName} · 좋아요 ${post.likeCount}${by(post.author.nickname)} · ${day(post.createdAt)}`,
             ]"

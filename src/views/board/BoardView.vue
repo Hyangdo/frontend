@@ -205,6 +205,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
             :lines="[
               `${post.placeName} · 좋아요 ${post.likeCount} · ${post.author.nickname} · ${day(post.createdAt)}`,
             ]"
+            :image="post.imageUrl"
           />
         </template>
         <template v-else>

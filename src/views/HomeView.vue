@@ -156,6 +156,17 @@ void loadStories();
             class="card place"
             :to="{ name: 'place-post-detail', params: { id: post.postId } }"
           >
+            <!-- 사진이 없는 글은 같은 크기의 빈 자리에 장소 이름을 적는다. -->
+            <span class="photo">
+              <span aria-hidden="true">{{ post.placeName }}</span>
+              <img
+                v-if="post.imageUrl"
+                :src="post.imageUrl"
+                alt=""
+                loading="lazy"
+                @error="($event.target as HTMLImageElement).hidden = true"
+              />
+            </span>
             <span class="rank">{{ String(index + 1).padStart(2, "0") }}</span>
             <strong>{{ post.title }}</strong>
             <span class="row">
@@ -266,6 +277,27 @@ h3 {
 }
 .place:hover {
   border-color: var(--color-selected-border);
+}
+/* 카드 위쪽을 가득 채우는 사진 */
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 4px;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-disabled);
+  font-family: var(--font-title);
+  font-size: var(--text-xl);
+}
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .rank {
   font-family: var(--font-title);
