@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
     <div
       ref="element"
       class="map"
-      :class="{ ready, instant, settling }"
+      :class="{ ready, instant, settling, preview }"
       aria-label="방문 순서 지도"
     ></div>
   </div>
@@ -606,6 +606,10 @@ onBeforeUnmount(() => {
 }
 .map.settling :deep(.maplibregl-marker) {
   filter: opacity(0);
+}
+/* 미리 보기 지도는 끌거나 움직일 수 없으니 잡는 손 모양 대신 기본 화살표를 보인다. 누를 수 있는 사진 핀은 그대로 손가락 */
+.map.preview :deep(.maplibregl-canvas-container) {
+  cursor: default;
 }
 /* 확대·축소·나침반 단추: 둥근 흰 상자 대신 다른 버튼과 같은 각진 먹선 네모 */
 .map :deep(.maplibregl-ctrl-group) {

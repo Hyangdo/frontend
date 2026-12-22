@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import MapLoading from "@/components/MapLoading.vue";
 import { loadMaps, type Point } from "@/lib/kakaoMaps";
 
 // 그 위치의 거리 사진(카카오 로드뷰). 경치만 보여준다: 끌어서 둘러볼 수는 있지만 단추와 이동 화살표는 없다.
@@ -23,6 +24,12 @@ function bearing(from: Point, to: Point) {
 
 const element = ref<HTMLDivElement>();
 const state = ref<"loading" | "shown" | "none">("loading");
+/** 사진이 화면에 그려졌는지. 그려지기 전의 회색 빈 상자 대신 불러오는 표시를 보여주고, 그려지면 서서히 드러낸다. */
+const painted = ref(false);
+/** 그려졌다는 신호가 끝내 오지 않아도 이만큼 지나면 드러낸다(ms). */
+const REVEAL_AFTER = 5000;
+let reveal: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(reveal));
 
 onMounted(async () => {
   try {
@@ -31,6 +38,8 @@ onMounted(async () => {
     const roadview = new maps.Roadview(element.value);
     // 사진은 길 위에서 찍은 것이라, 불러온 뒤 장소 쪽을 바라보게 돌린다.
     maps.event.addListener(roadview, "init", () => {
+      clearTimeout(reveal);
+      painted.value = true;
       const from = roadview.getPosition();
       roadview.setViewpoint({
         pan: bearing({ lat: from.getLat(), lng: from.getLng() }, props.point),
@@ -50,6 +59,8 @@ onMounted(async () => {
             return;
           }
           state.value = "shown";
+          // 첫 사진만 가렸다가 드러낸다. 그 뒤 자리를 옮길 때는 보던 사진을 그대로 두고 바꾼다.
+          if (!painted.value) reveal ??= setTimeout(() => (painted.value = true), REVEAL_AFTER);
           roadview.setPanoId(panoId, position);
         });
       },
@@ -66,7 +77,10 @@ onMounted(async () => {
   <section v-show="state !== 'none'" class="street" aria-label="거리 보기">
     <slot><h2>거리 보기</h2></slot>
     <!-- 휠은 로드뷰 확대에 쓰이지 않고 페이지를 내리게, 로드뷰에 닿기 전에 막는다. -->
-    <div ref="element" class="view" @wheel.capture.stop></div>
+    <div class="frame">
+      <MapLoading v-if="!painted" label="거리 사진 펼치는 중" />
+      <div ref="element" class="view" :class="{ painted }" @wheel.capture.stop></div>
+    </div>
   </section>
 </template>
 
@@ -74,10 +88,21 @@ onMounted(async () => {
 h2 {
   margin: 0 0 12px;
 }
-.view {
+.frame {
+  position: relative;
   height: var(--street-height, 340px);
   overflow: hidden;
-  background: var(--color-bg-subtle);
+  /* 불러오는 표시와 같은 바탕. 표시가 걷힌 뒤 사진이 드러나는 동안 비친다 */
+  background: var(--grain), var(--color-bg-subtle);
+}
+/* 사진이 그려질 때까지 숨겼다가 서서히 드러낸다. 그 전에 로드뷰가 깔아 두는 회색 바탕이 보이지 않게 한다 */
+.view {
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.view.painted {
+  opacity: 1;
 }
 /* 로드뷰가 만드는 조작 요소를 숨긴다: 확대·나침반 단추, 이동 화살표, 도로 이름, 미니맵 */
 .view :deep(:is([id^="_box_util_"], [id^="_al_"], [id^="_il_"], [id^="_mm_"])) {

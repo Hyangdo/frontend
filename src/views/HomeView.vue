@@ -23,10 +23,11 @@ function daysOf({ items }: CourseSummary) {
     .sort((a, b) => a - b)
     .map((day) => ({
       day,
-      names: items
-        .filter((p) => p.dayNo === day)
-        .sort((a, b) => a.visitOrder - b.visitOrder)
-        .map((p) => p.placeName),
+      // index는 그 장소가 길의 items에서 몇 번째인지. 노선도에서 눌렀을 때 지도의 핀을 찾는 데 쓴다.
+      stops: items
+        .map((place, index) => ({ place, index }))
+        .filter(({ place }) => place.dayNo === day)
+        .sort((a, b) => a.place.visitOrder - b.place.visitOrder),
     }));
 }
 
@@ -49,11 +50,16 @@ const step = ref(0);
 /** 지금 길의 사진 더미와, 그중 맨 위에 올라온 사진 */
 const pile = computed(() => shots.value.filter((shot) => shot.courseIndex === selected.value));
 const top = computed(() => Math.max(0, pile.value.indexOf(shots.value[step.value]!)));
-/** 지도에서 크게 띄울 핀: 맨 위 사진의 장소 */
+/** 노선도에서 고른, 사진이 없는 장소. 사진이 있는 장소는 그 사진이 맨 위로 올라오므로 따로 두지 않는다. */
+const focused = ref<number>();
+/** 지도에서 크게 띄울 핀: 노선도에서 고른 장소, 아니면 맨 위 사진의 장소 */
 const highlight = computed(() => {
+  if (focused.value !== undefined) return focused.value;
   const item = pile.value[top.value]?.item;
   return item ? course.value?.items.indexOf(item) : undefined;
 });
+// 사진이나 길이 바뀌면 지도는 다시 맨 위 사진의 장소를 띄운다.
+watch([step, selected], () => (focused.value = undefined));
 // 사진 더미. 맨 위 사진을 손으로 집어 끌 수 있고, 멀리 끌거나 휙 던지면 더미 밑으로 들어간다.
 // (움직임의 짜임은 Vue Bits의 Stack을 참고했다: 흩어진 더미 배치, 끄는 쪽으로 기우는 사진, 던지면 밖으로 나갔다가 밑으로 들어가기)
 /** 같은 사진에는 늘 같은 값이 나오는 0~1의 흩어짐 */
@@ -169,6 +175,13 @@ function pick(index: number) {
   const k = shots.value.findIndex((shot) => shot.item === item);
   if (k >= 0) show(k);
 }
+/** 노선도의 장소를 누르면 지도에서 그 핀을 크게 띄운다. 사진이 있는 장소는 그 사진도 맨 위로 올린다. */
+function locate(index: number) {
+  const item = course.value?.items[index];
+  const k = shots.value.findIndex((shot) => shot.item === item);
+  if (k >= 0 && k !== step.value) return show(k);
+  focused.value = k >= 0 ? undefined : index;
+}
 // 고른 길의 제목이 제목 줄 가운데에 오게 옆으로 민다.
 watch(
   selected,
@@ -197,6 +210,37 @@ const upcoming = computed(() =>
 /** 방금까지 지금 길이었던 제목. 그 먹색만 서서히 회색으로 빠진다. */
 const previous = ref(-1);
 watch(selected, (_, old) => (previous.value = old));
+// 히어로에 손을 대면(누르기, 끌기, 키보드) 차오르던 것을 처음으로 되돌리고, 손을 뗀 뒤 잠깐 쉬었다가 다시 차오른다.
+// 보고 있던 것을 만지는 사이에 다음 길로 넘어가 버리지 않게 한다. 쉬는 시간은 CSS의 --rest.
+/** 손을 댄 횟수. 바뀌면 차오르는 글자를 새로 그려 처음부터 다시 시작한다. */
+const touched = ref(0);
+/** 방금 손을 댔다. 다음 차오름은 잠깐 쉬었다가 시작한다. 저절로 넘어가면 풀린다. */
+const resting = ref(false);
+/** 누르고 있는 중. 그동안은 멈춰 있는다. */
+const pressing = ref(false);
+function touch() {
+  touched.value++;
+  resting.value = true;
+}
+function onPress() {
+  touch();
+  pressing.value = true;
+  window.addEventListener("pointerup", onLift);
+  window.addEventListener("pointercancel", onLift);
+}
+function onLift() {
+  window.removeEventListener("pointerup", onLift);
+  window.removeEventListener("pointercancel", onLift);
+  pressing.value = false;
+  // 손을 뗀 때부터 다시 센다.
+  touch();
+}
+onBeforeUnmount(onLift);
+/** 다 차서 저절로 넘어간다. 다음 길은 쉬지 않고 바로 차오르기 시작한다. */
+function advance(index: number) {
+  resting.value = false;
+  go(index);
+}
 
 // 길은 제목, 사진 더미, 일정 글자에 가리지 않는 자리에 맞춘다. 넓은 화면은 더미가 오른쪽에, 좁은 화면은 아래에 있다.
 const narrow = window.matchMedia?.("(max-width: 800px)").matches ?? false;
@@ -273,7 +317,13 @@ void loadStories();
 
     <!-- 추천하는 길: 화면 가득 깔린 지도에는 작은 사진 핀을, 한쪽에는 그 길의 사진 더미를 둔다. 길은 제목을 눌러 바꾸고, 사진은 더미를 누르거나 던져 넘긴다 -->
     <section v-else class="showcase" aria-label="추천하는 길">
-      <div v-if="course" class="stage">
+      <div
+        v-if="course"
+        class="stage"
+        :class="{ pressing }"
+        @pointerdown="onPress"
+        @keydown="touch"
+      >
         <header class="section marquee">
           <div class="lede">
             <h2>여행자가 그린 여행길</h2>
@@ -293,10 +343,11 @@ void loadStories();
                 >{{ c.title
                 }}<span
                   v-if="index === upcoming"
-                  :key="selected"
+                  :key="`${selected}:${touched}`"
                   class="fill"
+                  :class="{ rest: resting }"
                   aria-hidden="true"
-                  @animationend="go(index)"
+                  @animationend="advance(index)"
                   >{{ c.title }}</span
                 ></span
               ><sup class="label">{{ SIDO[c.sidoCode] }}</sup>
@@ -331,7 +382,7 @@ void loadStories();
               v-for="(shot, k) in pile"
               :key="shot.item.imageUrl"
               class="snap"
-              :class="{ top: k === top }"
+              :class="{ top: k === top, next: grab.card >= 0 && k === (top + 1) % pile.length }"
               :style="lay(k)"
             >
               <img
@@ -391,8 +442,21 @@ void loadStories();
               :style="{ '--c': `var(--pin-${d.day <= 7 ? d.day : 1})` }"
             >
               <span class="day">{{ d.day }}일차</span>
+              <!-- 장소를 누르면 지도에서 그 핀이 커져 어디인지 알려 준다 -->
               <ol class="stops">
-                <li v-for="(name, k) in d.names" :key="k">{{ name }}</li>
+                <li
+                  v-for="stop in d.stops"
+                  :key="stop.index"
+                  :class="{ on: highlight === stop.index }"
+                >
+                  <button
+                    type="button"
+                    :aria-pressed="highlight === stop.index"
+                    @click="locate(stop.index)"
+                  >
+                    {{ stop.place.placeName }}
+                  </button>
+                </li>
               </ol>
             </li>
           </ol>
@@ -589,6 +653,8 @@ void loadStories();
 /* 저절로 넘김: 다음 차례 제목 위에 같은 글자를 겹치고 왼쪽부터 드러낸다 */
 .stage {
   --autoplay: 8s;
+  /* 손을 댄 뒤 다시 차오르기까지 쉬는 시간 */
+  --rest: 4s;
 }
 .pager .name {
   position: relative;
@@ -606,6 +672,14 @@ void loadStories();
   to {
     clip-path: inset(0 0 0 0);
   }
+}
+/* 손을 댄 뒤에는 잠깐 쉬었다가 처음부터 다시 차오른다 */
+.fill.rest {
+  animation-delay: var(--rest);
+}
+/* 누르고 있는 동안은 멈춘다 */
+.stage.pressing .fill {
+  animation-play-state: paused;
 }
 /* 제목 줄이나 사진 더미를 보고 있는 동안은 멈춘다 */
 .stage:has(.pager:hover, .pile:hover) .fill {
@@ -704,8 +778,9 @@ void loadStories();
   line-height: 1.3;
   text-align: left;
 }
-/* 밑에 깔린 사진의 글자가 옆으로 삐져나와 보이지 않게, 맨 위 사진의 설명만 보인다 */
-.snap:not(.top) .note {
+/* 밑에 깔린 사진의 글자가 옆으로 삐져나와 보이지 않게, 맨 위 사진의 설명만 보인다.
+   맨 위 사진을 끌어 옮기는 동안에는 그 밑에서 드러나는 다음 사진의 설명도 보인다 */
+.snap:not(.top, .next) .note {
   visibility: hidden;
 }
 .note strong {
@@ -820,6 +895,34 @@ void loadStories();
   border-radius: 50%;
   background: var(--color-bg);
   content: "";
+}
+/* 장소 이름은 누를 수 있다. 버튼 틀은 지우고 글자만 남긴다 */
+.stops button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  letter-spacing: 0;
+}
+.stops button:hover {
+  background: none;
+  color: var(--color-text);
+}
+/* 가리키면 점이 옅게 차오른다. 누를 수 있음을 밑줄 없이 알린다 */
+.stops li::before {
+  transition: background 0.25s ease;
+}
+.stops li:has(button:hover)::before {
+  background: color-mix(in srgb, var(--c) 50%, var(--color-bg));
+}
+/* 지도에서 크게 띄운 장소: 점을 일차 색으로 채우고 이름을 굵게 */
+.stops li.on::before {
+  background: var(--c);
+}
+.stops li.on button {
+  font-weight: 700;
 }
 .stops li:not(:last-child)::after {
   position: absolute;

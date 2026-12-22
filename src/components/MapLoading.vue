@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// 지도를 불러오는 동안 흰 바탕 가운데에 보여주는 표시. 점 격자가 물결치며 지난 시간을 센다(Vue Bits의 Lattice Loader 참고).
+// 지도나 거리 사진을 불러오는 동안 종이색 바탕 가운데에 보여주는 표시. 점 격자가 물결치며 지난 시간을 센다(Vue Bits의 Lattice Loader 참고).
 // 지도가 준비되면 지도 밑에 깔린 채 지도가 서서히 덮고, 그 뒤 지워진다.
 import { onBeforeUnmount, onMounted, ref } from "vue";
+
+withDefaults(defineProps<{ label?: string }>(), { label: "지도 펼치는 중" });
 
 const elapsed = ref(0);
 let timer = 0;
@@ -18,7 +20,7 @@ onBeforeUnmount(() => clearInterval(timer));
       <span class="cells" aria-hidden="true"
         ><i v-for="k in 9" :key="k" :style="{ '--k': k }"
       /></span>
-      지도 펼치는 중
+      {{ label }}
       <span class="time" aria-hidden="true">{{ elapsed.toFixed(1) }}s</span>
     </p>
   </div>
@@ -30,7 +32,8 @@ onBeforeUnmount(() => clearInterval(timer));
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--color-surface);
+  /* 흰 바탕 대신 지도 자리와 같은 종이색에 종이 결 */
+  background: var(--grain), var(--color-bg-subtle);
 }
 p {
   display: flex;
