@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="향도">
+  <mask id="paths">
+    <rect width="512" height="512" fill="white"/>
+    <g stroke="black" fill="none">
+      <path d="M40 424L472 136" stroke-width="40"/>
+      <path d="M172 40L150 350M296 40L290 250M404 40L420 170" stroke-width="26"/>
+      <path d="M124 370L150 480M252 280L300 480M362 208L480 326" stroke-width="26"/>
+    </g>
+  </mask>
+  <clipPath id="square"><rect x="64" y="64" width="384" height="384" rx="10"/></clipPath>
+  <g clip-path="url(#square)" mask="url(#paths)">
+    <rect fill="#1C1C1E" width="512" height="512"/>
+    <polygon fill="#C08A3E" points="296,40 404,40 420,171 290,257"/>
+  </g>
+</svg>

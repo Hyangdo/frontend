@@ -2,20 +2,10 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>향도</title>
-    <script>
-      // tokens.css의 data-theme을 정한다. 헤더에서 고른 값(localStorage theme)이 있으면 그것을, 없으면 기기 설정을 따른다.
-      (() => {
-        const dark = matchMedia("(prefers-color-scheme: dark)");
-        const apply = () =>
-          (document.documentElement.dataset.theme =
-            localStorage.getItem("theme") ?? (dark.matches ? "dark" : "light"));
-        apply();
-        dark.addEventListener("change", apply);
-      })();
-    </script>
     <!-- 지도 타일, 지형 고도, 도로 경로 서버 -->
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />

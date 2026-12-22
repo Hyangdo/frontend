@@ -455,7 +455,7 @@ header button:first-of-type {
 }
 .map {
   position: sticky;
-  top: 16px;
+  top: calc(var(--header-height) + 16px);
   --map-height: clamp(320px, 50vh, 620px);
 }
 [role="alert"]:not(:empty) {
