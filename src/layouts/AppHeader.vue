@@ -8,10 +8,10 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-// '길 만들기'는 넓은 화면에서 오른쪽의 버튼으로 따로 빼고, 좁은 화면에서만 메뉴 줄에 둔다.
+// '나만의 길 만들기'는 넓은 화면에서 오른쪽의 버튼으로 따로 빼고, 좁은 화면에서만 메뉴 줄에 둔다.
 const menu = [
   { to: { name: "ranking" }, label: "랭킹" },
-  { to: { name: "course-maker" }, label: "길 만들기", narrowOnly: true },
+  { to: { name: "course-maker" }, label: "나만의 길 만들기", narrowOnly: true },
   { to: { name: "board" }, label: "게시판" },
   { to: { name: "notice-list" }, label: "공지" },
 ];
@@ -121,7 +121,8 @@ async function logout() {
         </template>
         <!-- 서비스의 대표 동작. 로그인 여부와 관계없이 늘 오른쪽 끝에 둔다. 홈의 링크 버튼과 같은 먹선 네모 -->
         <RouterLink class="make" :to="{ name: 'course-maker' }"
-          >길 만들기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+          >나만의 길 만들기
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
         ></RouterLink>
       </div>
     </div>

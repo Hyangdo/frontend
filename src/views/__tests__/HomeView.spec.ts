@@ -75,6 +75,12 @@ it("인기 길 1~3위를 번호 버튼으로 넘기고 일차별 장소 순서�
   await w.findAll(".pager button")[1]!.trigger("click");
   expect(w.text()).toContain("경주 당일치기");
   expect(w.find("a[href='/courses/8']").exists()).toBe(true);
+
+  // 이전·다음 길 버튼. 끝에서는 반대쪽 끝으로 돈다(길이 둘이라 다음도 이전도 첫 길)
+  await w.find("button[aria-label='다음 길']").trigger("click");
+  expect(w.find("a[href='/courses/7']").exists()).toBe(true);
+  await w.find("button[aria-label='이전 길']").trigger("click");
+  expect(w.find("a[href='/courses/8']").exists()).toBe(true);
   w.unmount();
 });
 
