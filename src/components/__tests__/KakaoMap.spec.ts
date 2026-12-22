@@ -40,8 +40,8 @@ it("지도 클릭 좌표를 전달하고 순서 변경 및 종료 시 이전 핀
       setMap = clear;
     },
     CustomOverlay: class {
-      constructor(options: { content: string }) {
-        icons.push(options.content);
+      constructor(options: { content: string | HTMLElement }) {
+        if (typeof options.content === "string") icons.push(options.content);
       }
       setMap = clear;
     },

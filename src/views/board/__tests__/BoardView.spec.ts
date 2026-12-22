@@ -94,3 +94,49 @@ it("검색하면 검색어를 주소에 넣고 첫 페이지로 돌아간다", a
   expect(router.currentRoute.value.query).toEqual({ tab: "free", keyword: "주차" });
   w.unmount();
 });
+
+it("지도 보기는 50개까지 한 번에 받아 핀으로 넘기고, 핀을 누르면 미리보기가 나온다", async () => {
+  const post = {
+    postId: 12,
+    sidoCode: "47" as const,
+    category: "FOOD" as const,
+    title: "구미 국밥",
+    summary: "든든합니다.",
+    placeName: "역전 국밥",
+    lat: 36.1,
+    lng: 128.3,
+    author,
+    viewCount: 0,
+    likeCount: 4,
+    score: 0,
+    createdAt: "2026-12-22T09:30:00",
+  };
+  vi.mocked(listPlacePosts).mockResolvedValue({ items: [post], page: 1, size: 50, totalCount: 1 });
+  await router.push("/board?tab=place&view=map&page=3");
+  const w = mount(BoardView, { global: { plugins: [router], stubs: { KakaoMap: true } } });
+  await flushPromises();
+
+  expect(listPlacePosts).toHaveBeenCalledWith(
+    {
+      page: 1,
+      size: 50,
+      keyword: undefined,
+      sidoCode: undefined,
+      category: undefined,
+      sort: "latest",
+    },
+    expect.anything(),
+  );
+  const map = w.getComponent({ name: "KakaoMap" });
+  expect(map.props("markers")).toEqual([
+    { key: 12, lat: 36.1, lng: 128.3, label: "역전 국밥", active: false },
+  ]);
+  expect(w.find(".entry").exists()).toBe(false);
+
+  map.vm.$emit("pick", 12);
+  await flushPromises();
+  expect(w.get(".preview").text()).toContain("구미 국밥");
+  expect(w.find(".preview a[href='/place-posts/12']").exists()).toBe(true);
+  expect(w.find(".preview a[href='/course-maker?placePostId=12']").exists()).toBe(true);
+  w.unmount();
+});

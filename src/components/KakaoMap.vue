@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from "vue";
-import { loadMaps, type Point, type Stop, type Pin } from "@/lib/kakaoMaps";
+import { loadMaps, type Marker, type Point, type Stop, type Pin } from "@/lib/kakaoMaps";
 const props = defineProps<{
   center: Point;
   points: Stop[];
   selection?: Point;
   fitRoute?: boolean;
+  /** 이름 핀. 누르면 pick으로 key를 알린다. 목록이 바뀌면 모든 핀이 보이게 지도를 맞춘다. */
+  markers?: Marker[];
 }>();
-const emit = defineEmits<{ select: [point: Point] }>();
+const emit = defineEmits<{ select: [point: Point]; pick: [key: number] }>();
 const element = ref<HTMLDivElement>();
 const failed = ref(false);
 const fail = () => {
@@ -79,6 +81,42 @@ onMounted(async () => {
       },
       { deep: true, immediate: true },
     );
+    const markerPins: Pin[] = [];
+    let fitted = "";
+    const stopMarkers = watch(
+      () => props.markers,
+      (markers = []) => {
+        markerPins.splice(0).forEach((pin) => pin.setMap(null));
+        for (const marker of markers) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = marker.label;
+          button.style.cssText = `min-height:0;padding:4px 10px;border:2px solid white;border-radius:99px;background:${marker.active ? "var(--acc)" : "var(--indbg)"};color:white;font:700 13px var(--font-body);white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px #0006`;
+          button.addEventListener("click", () => emit("pick", marker.key));
+          markerPins.push(
+            new maps.CustomOverlay({
+              map,
+              position: position(marker),
+              yAnchor: 1,
+              content: button,
+              clickable: true,
+            }),
+          );
+        }
+        // 선택만 바뀐 때는 지도를 움직이지 않는다.
+        const keys = markers.map((m) => m.key).join(",");
+        if (keys === fitted) return;
+        fitted = keys;
+        if (markers.length > 1) {
+          const bounds = new maps.LatLngBounds();
+          markers.forEach((marker) => bounds.extend(position(marker)));
+          map.setBounds(bounds);
+        } else if (markers[0]) {
+          map.setCenter(position(markers[0]));
+        }
+      },
+      { deep: true, immediate: true },
+    );
     const stopSelection = watch(
       () => props.selection,
       (point, _, cleanup) => {
@@ -106,6 +144,8 @@ onMounted(async () => {
     dispose = () => {
       observer?.disconnect();
       stopSelection();
+      stopMarkers();
+      markerPins.splice(0).forEach((pin) => pin.setMap(null));
       stopCenter();
       stopPins();
       clear();

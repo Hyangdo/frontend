@@ -11,6 +11,7 @@ import LoadState from "@/components/LoadState.vue";
 import PagerNav from "@/components/PagerNav.vue";
 import SidoTabs from "@/components/SidoTabs.vue";
 import TabNav from "@/components/TabNav.vue";
+import PlaceMapView from "./PlaceMapView.vue";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
 type Tab = "course" | "place" | "free";
@@ -36,6 +37,9 @@ const category = computed(() => {
   const value = route.query.category;
   return typeof value === "string" && value in CATEGORY_LABELS ? (value as Category) : undefined;
 });
+const MAP_SIZE = 50;
+/** 장소 추천 탭을 목록 대신 지도로 본다. */
+const mapView = computed(() => tab.value === "place" && route.query.view === "map");
 const sort = computed<"latest" | "score">(() =>
   route.query.sort === "score" ? "score" : "latest",
 );
@@ -74,7 +78,13 @@ watch(
       if (tab.value === "course") {
         next = { tab: "course", page: await listCourses({ ...common, sort: sort.value }, signal) };
       } else if (tab.value === "place") {
-        const params = { ...common, category: category.value, sort: sort.value };
+        // 지도 보기는 쪽을 나누지 않고 50개까지 한 번에 보여준다.
+        const params = {
+          ...common,
+          ...(mapView.value && { page: 1, size: MAP_SIZE }),
+          category: category.value,
+          sort: sort.value,
+        };
         next = { tab: "place", page: await listPlacePosts(params, signal) };
       } else {
         next = { tab: "free", page: await listFreePosts(common, signal) };
@@ -104,6 +114,10 @@ const categoryItems = computed(() => [
     active: category.value === code,
   })),
 ]);
+const viewItems = computed(() => [
+  { key: "list", label: "목록", to: withQuery({ view: undefined }), active: !mapView.value },
+  { key: "map", label: "지도", to: withQuery({ view: "map" }), active: mapView.value },
+]);
 const tags = (hashtags: string[]) => hashtags.map((t) => "#" + t).join(" ");
 const day = (dateTime: string) => dateTime.slice(0, 10);
 </script>
@@ -111,7 +125,10 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
 <template>
   <section class="wrap board">
     <TabNav label="게시판 선택" :items="tabItems" />
-    <TabNav v-if="tab === 'place'" label="분류 선택" kind="filter" :items="categoryItems" />
+    <div v-if="tab === 'place'" class="row place-filters">
+      <TabNav label="분류 선택" kind="filter" :items="categoryItems" />
+      <TabNav class="view" label="보기 방식" kind="filter" :items="viewItems" />
+    </div>
     <SidoTabs />
 
     <form class="row search" @submit.prevent="search">
@@ -147,6 +164,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
             ]"
           />
         </template>
+        <PlaceMapView v-else-if="result.tab === 'place' && mapView" :posts="result.page.items" />
         <template v-else-if="result.tab === 'place'">
           <EntryCard
             v-for="post in result.page.items"
@@ -170,6 +188,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
           />
         </template>
         <PagerNav
+          v-if="!mapView"
           :page="result.page.page"
           :size="result.page.size"
           :total-count="result.page.totalCount"
@@ -184,6 +203,9 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
   display: grid;
   gap: 16px;
   padding-block: 32px 64px;
+}
+.place-filters {
+  justify-content: space-between;
 }
 .search input {
   flex: 1;
