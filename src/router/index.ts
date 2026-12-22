@@ -40,6 +40,7 @@ const router = createRouter({
       props: (route) => ({
         editId: route.query.courseId,
         placePostId: route.query.placePostId,
+        copyFrom: route.query.copyFrom,
       }),
       component: () => import("@/views/course/CourseMakerView.vue"),
       meta: { title: "길 만들기", requiresAuth: true },
