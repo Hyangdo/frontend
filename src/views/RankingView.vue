@@ -7,6 +7,7 @@ import { listPlacePosts } from "@/api/placePosts";
 import LoadState from "@/components/LoadState.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
 import ArrowIcon from "@/components/ArrowIcon.vue";
+import TabNav from "@/components/TabNav.vue";
 import { readArea } from "@/constants/sido";
 
 /** 표 한 행. 길과 장소 추천 글을 같은 모양으로 맞춘다. */
@@ -101,17 +102,7 @@ watch(
     <header class="lede">
       <h1>랭킹</h1>
       <p>여행자들이 가장 많이 찾은 길과 장소를 20위까지</p>
-      <!-- 길이냐 장소냐: 붙은 먹선 버튼 둘. 고른 쪽을 먹으로 채운다 -->
-      <nav class="kinds" aria-label="랭킹 선택">
-        <RouterLink
-          v-for="item in tabItems"
-          :key="item.key"
-          class="btn"
-          :to="item.to"
-          :aria-current="item.active ? 'page' : undefined"
-          >{{ item.label }}</RouterLink
-        >
-      </nav>
+      <TabNav class="kinds" kind="button" label="랭킹 선택" :items="tabItems" />
     </header>
 
     <AreaTabs class="areas" />
@@ -165,15 +156,7 @@ h1 {
   margin: 0;
 }
 .kinds {
-  display: flex;
   margin-top: 10px;
-}
-.kinds .btn + .btn {
-  margin-left: -1px;
-}
-.kinds [aria-current] {
-  background: var(--color-text);
-  color: var(--color-bg);
 }
 /* 시·도 줄이 없는 권역에서도 그 자리를 비워 두어, 권역을 바꿀 때 아래 표가 오르내리지 않게 한다 */
 .areas {

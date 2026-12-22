@@ -70,7 +70,7 @@ it("분류는 장소 추천 탭에서만 보이고, 탭을 바꾸면 분류·검
   await flushPromises();
   expect(w.find("[aria-label='분류 선택']").exists()).toBe(true);
 
-  const free = w.findAll(".tabs a").find((a) => a.text() === "자유 게시판")!;
+  const free = w.findAll(".buttons a").find((a) => a.text() === "자유")!;
   expect(free.attributes("href")).toBe("/board?tab=free&sido=47");
   await router.push(free.attributes("href")!);
   await flushPromises();
