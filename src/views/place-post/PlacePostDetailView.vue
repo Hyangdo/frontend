@@ -199,7 +199,7 @@ async function openCart() {
         <BaseMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
 
-      <StreetView v-if="point" :key="post.postId" :point="point" />
+      <StreetView v-if="point" class="street" :point="point" />
 
       <section v-if="relatedCourses.length" class="related" aria-label="이 장소가 담긴 길">
         <h2>이 장소가 담긴 길</h2>
@@ -256,6 +256,9 @@ h1 {
 }
 .new {
   font-weight: 700;
+}
+.street {
+  margin-top: 32px;
 }
 .related {
   display: grid;
