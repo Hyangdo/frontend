@@ -13,7 +13,7 @@ import {
 import { CATEGORY_LABELS, type Category } from "@/api/types";
 import KakaoMap from "@/components/KakaoMap.vue";
 import PlaceSearch from "@/components/PlaceSearch.vue";
-import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
+import { SIDO, SIDO_CENTERS, SIDO_ORDER, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
 import { useAuthStore } from "@/stores/auth";
 import { domestic } from "@/views/course/useItinerary";
@@ -178,7 +178,7 @@ async function submit() {
           시·도
           <select v-model="sido" name="sidoCode" required @change="onSidoChange">
             <option value="" disabled>시·도 선택</option>
-            <option v-for="(name, code) in SIDO" :key="code" :value="code">{{ name }}</option>
+            <option v-for="code in SIDO_ORDER" :key="code" :value="code">{{ SIDO[code] }}</option>
           </select>
         </label>
         <label>

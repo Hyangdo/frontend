@@ -40,3 +40,36 @@ export const SIDO_CENTERS: Record<SidoCode, { lat: number; lng: number }> = {
   "51": { lat: 37.8813, lng: 127.7298 },
   "52": { lat: 35.8242, lng: 127.148 },
 };
+
+/** 지역 탭에서 시·도를 묶어 보여주는 권역. 위에서 아래로 지리 순서다. */
+export const REGIONS = [
+  { key: "capital", label: "수도권", codes: ["11", "28", "41"] },
+  { key: "gangwon", label: "강원", codes: ["51"] },
+  { key: "chungcheong", label: "충청", codes: ["30", "36", "43", "44"] },
+  { key: "jeolla", label: "전라", codes: ["29", "52", "46"] },
+  { key: "gyeongsang", label: "경상", codes: ["26", "27", "31", "47", "48"] },
+  { key: "jeju", label: "제주", codes: ["50"] },
+] as const satisfies readonly { key: string; label: string; codes: readonly SidoCode[] }[];
+export type Region = (typeof REGIONS)[number];
+
+/** 선택 상자와 탭에 쓰는 지리 순서의 시·도. 코드 순서가 아니다. */
+export const SIDO_ORDER: SidoCode[] = REGIONS.flatMap((region) => [...region.codes]);
+
+/**
+ * 주소의 region(권역)과 sido(시·도)에서 고른 지역을 읽는다.
+ * sidoCode는 목록 API에 보낼 값이다. 시·도를 골랐으면 그 하나, 권역만 골랐으면 그 권역의 시·도를 쉼표로 잇는다.
+ */
+export function readArea(query: Record<string, unknown>): {
+  region?: Region;
+  sido?: SidoCode;
+  sidoCode?: string;
+} {
+  const sido =
+    typeof query.sido === "string" && query.sido in SIDO ? (query.sido as SidoCode) : undefined;
+  if (sido) {
+    const region = REGIONS.find((r) => (r.codes as readonly SidoCode[]).includes(sido));
+    return { region, sido, sidoCode: sido };
+  }
+  const region = REGIONS.find((r) => r.key === query.region);
+  return region ? { region, sidoCode: region.codes.join(",") } : {};
+}

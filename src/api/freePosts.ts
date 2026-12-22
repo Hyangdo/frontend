@@ -22,7 +22,8 @@ export interface FreePostDetail extends FreePostSummary {
 }
 /** 자유게시판은 최신순만 있다. */
 export interface FreePostQuery extends PageQuery {
-  sidoCode?: SidoCode;
+  /** 시·도 하나 또는 쉼표로 이은 여러 개(권역) */
+  sidoCode?: string;
   keyword?: string;
   mine?: boolean;
 }

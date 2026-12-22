@@ -97,3 +97,15 @@ it("인기 장소는 ‘장소명: 글 제목’과 본문 앞부분을 보여�
   expect(w.get("td a").attributes("href")).toBe("/place-posts/12");
   w.unmount();
 });
+
+it("권역을 고르면 그 권역의 시·도를 쉼표로 이어 보낸다", async () => {
+  vi.mocked(listCourses).mockResolvedValue({ items: [], page: 1, size: 20, totalCount: 0 });
+  await router.push("/ranking?region=capital");
+  const w = mountRanking();
+  await flushPromises();
+  expect(listCourses).toHaveBeenCalledWith(
+    { sort: "score", size: 20, sidoCode: "11,28,41" },
+    expect.anything(),
+  );
+  w.unmount();
+});

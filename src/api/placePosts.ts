@@ -35,7 +35,8 @@ export interface PlacePostSummary extends Omit<PlacePostInput, "content"> {
   createdAt: string;
 }
 export interface PlacePostQuery extends PageQuery {
-  sidoCode?: SidoCode;
+  /** 시·도 하나 또는 쉼표로 이은 여러 개(권역) */
+  sidoCode?: string;
   category?: Category;
   keyword?: string;
   sort?: "latest" | "score";

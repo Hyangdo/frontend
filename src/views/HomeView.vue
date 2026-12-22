@@ -6,8 +6,8 @@ import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
 import KakaoMap from "@/components/KakaoMap.vue";
-import SidoTabs from "@/components/SidoTabs.vue";
-import { SIDO, type SidoCode } from "@/constants/sido";
+import AreaTabs from "@/components/AreaTabs.vue";
+import { SIDO, readArea } from "@/constants/sido";
 
 const route = useRoute();
 
@@ -39,15 +39,12 @@ async function loadCourses() {
 }
 void loadCourses();
 
-// 지역별 인기 장소: 시·도 탭(?sido=)의 장소 추천 글 1~3위
-const sido = computed(() => {
-  const value = route.query.sido;
-  return typeof value === "string" && value in SIDO ? (value as SidoCode) : undefined;
-});
+// 지역별 인기 장소: 지역 탭(?region=, ?sido=)에서 고른 곳의 장소 추천 글 1~3위
+const area = computed(() => readArea(route.query));
 const places = ref<PlacePostSummary[]>();
 const placesFailed = ref(false);
 watch(
-  sido,
+  () => area.value.sidoCode,
   async (code, _, cleanup) => {
     const controller = new AbortController();
     cleanup(() => controller.abort());
@@ -133,9 +130,15 @@ void loadStories();
     <section class="wrap block">
       <div class="row head">
         <h2>지역별 인기 장소</h2>
-        <RouterLink :to="{ name: 'board', query: { tab: 'place', sido } }">더 보기</RouterLink>
+        <RouterLink
+          :to="{
+            name: 'board',
+            query: { tab: 'place', region: area.region?.key, sido: area.sido },
+          }"
+          >더 보기</RouterLink
+        >
       </div>
-      <SidoTabs />
+      <AreaTabs />
       <p v-if="placesFailed" role="alert">인기 장소를 불러오지 못했습니다.</p>
       <p v-else-if="!places" role="status">인기 장소를 불러오는 중…</p>
       <p v-else-if="places.length === 0" class="muted">아직 추천 글이 없습니다.</p>

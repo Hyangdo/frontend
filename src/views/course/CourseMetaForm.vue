@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { NewCourse } from "@/api/courses";
-import { SIDO, type SidoCode } from "@/constants/sido";
+import { SIDO, SIDO_ORDER, type SidoCode } from "@/constants/sido";
 
 // 길의 기본 정보: 제목, 시·도, 공개 범위, 해시태그
 const title = defineModel<string>("title", { required: true });
@@ -47,8 +47,8 @@ defineExpose({ commitTag });
     <label
       >시·도<select v-model="sido" required>
         <option disabled :value="undefined">지역 선택</option>
-        <option v-for="(label, code) in SIDO" :key="code" :value="code">
-          {{ label }}
+        <option v-for="code in SIDO_ORDER" :key="code" :value="code">
+          {{ SIDO[code] }}
         </option></select
       ><small>{{ errors.sidoCode }}</small></label
     >
