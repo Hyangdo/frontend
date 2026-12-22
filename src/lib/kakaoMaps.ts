@@ -11,6 +11,8 @@ export interface Marker extends Point {
 export interface Stop extends Point {
   dayNo?: number;
   visitOrder?: number;
+  /** 그 장소의 사진. 지도가 핀을 작은 사진으로 그릴 때 쓴다. */
+  imageUrl?: string;
 }
 /** 카카오 장소 검색 결과 한 건. x는 경도, y는 위도다. */
 interface PlaceDocument {
