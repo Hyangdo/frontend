@@ -426,6 +426,11 @@ form small:not(:empty) {
   padding: 0;
 }
 
+/* 링크로 쓴 뒤로 가기에는 구역 머리의 링크 버튼 위 여백이 붙지 않게 한다(옆 글자와 높이가 어긋난다) */
+.lede .back {
+  margin-top: 0;
+}
+
 .acts {
   display: flex;
   flex-wrap: wrap;
