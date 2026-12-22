@@ -10,12 +10,37 @@
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
     <link rel="preconnect" href="https://router.project-osrm.org" crossorigin />
+    <!-- 지도 스타일과 타일 목록은 앱이 뜨기 전부터 받아 둔다. 스타일을 읽고 나서야 타일 목록을 받는 연쇄 대기를 없앤다 -->
+    <link
+      rel="preload"
+      href="https://tiles.openfreemap.org/styles/liberty"
+      as="fetch"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="https://tiles.openfreemap.org/planet"
+      as="fetch"
+      crossorigin="anonymous"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 글꼴 CSS가 화면 그리기와 앱 시작을 막지 않게, 미리 받아 두었다가 다 받으면 적용한다(글꼴은 원래 swap) -->
     <link
+      rel="preload"
       href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap"
-      rel="stylesheet"
+      as="style"
+      onload="
+        this.onload = null;
+        this.rel = 'stylesheet';
+      "
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="app"></div>

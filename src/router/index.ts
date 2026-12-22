@@ -11,6 +11,8 @@ declare module "vue-router" {
     requiresAdmin?: boolean;
     /** 방문자 전용. 로그인했으면 홈 */
     guestOnly?: boolean;
+    /** 지도가 나오는 화면. 처음 들어오면 화면 데이터를 받는 동안 지도부터 만든다(main.ts) */
+    map?: boolean;
   }
 }
 
@@ -28,7 +30,7 @@ const router = createRouter({
       path: "/",
       name: "home",
       component: () => import("@/views/HomeView.vue"),
-      meta: { title: "홈" },
+      meta: { title: "홈", map: true },
     },
     // SCR-02
     {
@@ -47,7 +49,7 @@ const router = createRouter({
         copyFrom: route.query.copyFrom,
       }),
       component: () => import("@/views/course/CourseMakerView.vue"),
-      meta: { title: "길 만들기", requiresAuth: true },
+      meta: { title: "길 만들기", requiresAuth: true, map: true },
     },
     // SCR-04
     {
@@ -61,28 +63,28 @@ const router = createRouter({
       path: "/courses/:id",
       name: "course-detail",
       component: () => import("@/views/course/CourseDetailView.vue"),
-      meta: { title: "길 상세" },
+      meta: { title: "길 상세", map: true },
     },
     // SCR-06
     {
       path: "/place-posts/:id",
       name: "place-post-detail",
       component: () => import("@/views/place-post/PlacePostDetailView.vue"),
-      meta: { title: "장소 추천 글 상세" },
+      meta: { title: "장소 추천 글 상세", map: true },
     },
     // SCR-07
     {
       path: "/place-posts/new",
       name: "place-post-new",
       component: () => import("@/views/place-post/PlacePostFormView.vue"),
-      meta: { title: "장소 추천 글 작성·수정", requiresAuth: true },
+      meta: { title: "장소 추천 글 작성·수정", requiresAuth: true, map: true },
     },
     // SCR-07
     {
       path: "/place-posts/:id/edit",
       name: "place-post-edit",
       component: () => import("@/views/place-post/PlacePostFormView.vue"),
-      meta: { title: "장소 추천 글 작성·수정", requiresAuth: true },
+      meta: { title: "장소 추천 글 작성·수정", requiresAuth: true, map: true },
     },
     // SCR-08
     {

@@ -2,8 +2,8 @@
 @import "./tokens.css";
 
 :root {
-  /* 화면 위에 붙은 상단바의 높이. AppHeader가 재서 넣는다 */
-  --header-height: 56px;
+  /* 화면 위에 붙은 상단바의 높이. AppHeader가 재서 넣는다. 재기 전 첫 그림도 맞게 넓은 화면 값을 기본으로 둔다 */
+  --header-height: 72px;
   /* 앞뒤 이동이나 scrollIntoView가 상단바 밑에 가리지 않게 한다 */
   scroll-padding-top: var(--header-height);
   --font-body: "Noto Sans KR", system-ui, sans-serif;
@@ -368,6 +368,18 @@ textarea {
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+/* "○○을 불러오는 중…" 같은 상태 글씨는 0.3초가 지나도 안 끝났을 때만 보인다.
+   대개 그 전에 다 불러와서, 글씨가 번쩍했다 사라지며 화면이 깨져 보이는 일을 막는다.
+   확인 결과(.ok, .error)처럼 바로 보여야 하는 상태 글씨는 뺀다. */
+p[role="status"]:not(.ok, .error) {
+  animation: show-late 0s 0.3s both;
+}
+@keyframes show-late {
+  from {
+    visibility: hidden;
+  }
 }
 
 /* 오류 문구. 화면이 알려야 하는 오류는 role="alert", 입력칸 아래 안내는 .error나 폼 안의 small */

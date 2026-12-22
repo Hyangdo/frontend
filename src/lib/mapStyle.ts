@@ -13,15 +13,28 @@ function mix(a: string, b: string, t: number) {
   return `rgb(${blend(0)}, ${blend(1)}, ${blend(2)})`;
 }
 
-let base: Promise<StyleSpecification> | undefined;
+/** 기본 스타일과, 지도 타일의 실제 주소(타일 목록에서 꺼낸 것). 멀리서 본 물 레이어가 같은 타일을 쓴다. */
+let base: Promise<{ style: StyleSpecification; tiles?: string[] }> | undefined;
 
-/** 지금 테마(밝은/다크)의 색을 입힌 스타일을 돌려준다. 기본 스타일은 한 번만 받는다. */
+/** 사이트 색을 입힌 스타일을 돌려준다. 기본 스타일과 타일 목록은 한 번만 받는다(index.html이 미리 받아 둔다). */
 export async function loadMapStyle(): Promise<StyleSpecification> {
-  base ??= fetch(STYLE).then((response) => response.json() as Promise<StyleSpecification>);
+  base ??= fetch(STYLE)
+    .then((response) => response.json() as Promise<StyleSpecification>)
+    .then(async (style) => {
+      const url = (style.sources.openmaptiles as { url?: string } | undefined)?.url;
+      const tiles = url
+        ? await fetch(url)
+            .then((response) => response.json() as Promise<{ tiles?: string[] }>)
+            .then((tilejson) => tilejson.tiles)
+            .catch(() => undefined)
+        : undefined;
+      return { style, tiles };
+    });
   base.catch(() => {
     base = undefined;
   });
-  const style = structuredClone(await base);
+  const { style: original, tiles } = await base;
+  const style = structuredClone(original);
 
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
@@ -47,6 +60,10 @@ export async function loadMapStyle(): Promise<StyleSpecification> {
       // 지명은 영문 병기 대신 현지 이름(한글)만 보여준다.
       if (JSON.stringify(layer.layout?.["text-field"] ?? "").includes("name:latin"))
         layer.layout = { ...layer.layout, "text-field": ["get", "name"] };
+      // 글꼴은 보통 한 벌만 쓴다. 한글은 브라우저 글꼴로 그리므로 상관없고, 라틴 등의 글꼴 조각을
+      // 굵게·기울임·보통 세 벌로 따로 받지 않게 한다.
+      if (layer.layout?.["text-font"])
+        layer.layout = { ...layer.layout, "text-font": ["Noto Sans Regular"] };
     } else if (layer.type === "fill") {
       if (id === "water") paint["fill-color"] = water;
       else if (/park|wood|grass|pitch|track|wetland/.test(id))
@@ -61,6 +78,27 @@ export async function loadMapStyle(): Promise<StyleSpecification> {
       else if (/motorway|trunk|primary|secondary|link/.test(id)) paint["line-color"] = mainRoad;
       else paint["line-color"] = surface;
     }
+  }
+
+  // 멀리서 본 물. 이 지도는 땅을 따로 그리지 않고 바탕색으로 두므로, 날아가는 동안 타일이 아직 안 온 칸이
+  // 바다에서는 땅 색 네모로 드러난다. 그래서 바탕 바로 위에 같은 타일을 z6까지만 쓰는 물을 한 겹 깐다.
+  // z6 타일은 몇 장뿐이라 늘 메모리에 있고, 자세한 물이 오면 같은 색으로 덮인다. 가까이 보면 해안선이 거칠어
+  // 육지로 번지므로 확대 9.5부터 흐려져 10.5에서 사라진다(그 뒤로는 받지도 않는다).
+  if (tiles) {
+    style.sources["water-overview"] = { type: "vector", tiles, minzoom: 0, maxzoom: 6 };
+    const background = style.layers.findIndex((layer) => layer.type === "background");
+    style.layers.splice(background + 1, 0, {
+      id: "water-overview",
+      type: "fill",
+      source: "water-overview",
+      "source-layer": "water",
+      maxzoom: 10.5,
+      filter: ["!=", ["get", "brunnel"], "tunnel"],
+      paint: {
+        "fill-color": water,
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 9.5, 1, 10.5, 0],
+      },
+    });
   }
 
   // 산과 계곡이 솟아 보이게 고도 자료를 얹는다. 음영은 지명 아래에 깐다.

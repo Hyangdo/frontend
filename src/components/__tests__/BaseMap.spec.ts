@@ -8,20 +8,39 @@ vi.mock("@/lib/maplibre", () => ({ loadMapLibre: vi.fn() }));
 vi.mock("@/lib/mapStyle", () => ({ loadMapStyle: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/lib/roadRoute", () => ({ roadPath: vi.fn().mockRejectedValue(new Error()) }));
 
-it("지도를 누른 좌표와 누른 이름 핀을 알리고, 길이 바뀌면 핀을 다시 그리며, 끝날 때 지도를 지운다", async () => {
+it("지도를 누른 좌표와 누른 이름 핀을 알리고, 길이 바뀌면 핀을 다시 그리며, 끝날 때 핀과 이벤트를 치우고 지도는 남긴다", async () => {
   const handlers: Record<string, (event?: unknown) => void> = {};
   const remove = vi.fn();
+  const off = vi.fn();
   const pins: { element: HTMLElement; remove: ReturnType<typeof vi.fn> }[] = [];
+  const handler = () => ({ enable: vi.fn(), disable: vi.fn() });
   class FakeMap {
-    on = (name: string, handler: (event?: unknown) => void) => (handlers[name] = handler);
-    once = vi.fn();
+    on = (name: string, fn: (event?: unknown) => void) => (handlers[name] = fn);
+    once = (name: string, fn: (event?: unknown) => void) => (handlers[name] = fn);
+    off = off;
     remove = remove;
+    resize = vi.fn();
+    jumpTo = vi.fn();
+    stop = vi.fn();
+    triggerRepaint = vi.fn();
+    getStyle = () => ({ sources: {} });
+    isSourceLoaded = () => true;
+    cameraForBounds = vi.fn();
     addControl = vi.fn();
+    removeControl = vi.fn();
     addSource = vi.fn();
     addLayer = vi.fn();
     getSource = () => ({ setData: vi.fn() });
     fitBounds = vi.fn();
     flyTo = vi.fn();
+    dragPan = handler();
+    dragRotate = handler();
+    scrollZoom = handler();
+    boxZoom = handler();
+    doubleClickZoom = handler();
+    keyboard = handler();
+    touchZoomRotate = handler();
+    touchPitch = handler();
   }
   class FakePin {
     remove = vi.fn();
@@ -50,7 +69,9 @@ it("지도를 누른 좌표와 누른 이름 핀을 알리고, 길이 바뀌면 
     },
   });
   await flushPromises();
-  handlers.load!();
+  // 지도는 스타일만 준비되면(style.load) 핀과 경로를 얹기 시작한다.
+  handlers["style.load"]!();
+  await flushPromises();
 
   handlers.click!({ lngLat: { lat: 36.1, lng: 128.3 } });
   expect(wrapper.emitted("select")).toEqual([[{ lat: 36.1, lng: 128.3 }]]);
@@ -74,6 +95,9 @@ it("지도를 누른 좌표와 누른 이름 핀을 알리고, 길이 바뀌면 
   expect(first.remove).toHaveBeenCalled();
   expect(pins.filter((pin) => pin.element.textContent === "2")).toHaveLength(1);
 
+  // 끝나면 핀과 지도 누르기 이벤트를 치우고, 지도 자체는 다음 화면이 빌려 쓰도록 남긴다.
   wrapper.unmount();
-  expect(remove).toHaveBeenCalled();
+  expect(pins.every((pin) => pin.remove.mock.calls.length > 0)).toBe(true);
+  expect(off).toHaveBeenCalledWith("click", expect.any(Function));
+  expect(remove).not.toHaveBeenCalled();
 });

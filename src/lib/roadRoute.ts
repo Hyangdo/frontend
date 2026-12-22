@@ -22,7 +22,11 @@ export function roadPath(stops: Point[]): Promise<[number, number][]> {
 }
 
 async function request(coordinates: string) {
-  const response = await fetch(`${OSRM}/${coordinates}?overview=full&geometries=geojson`);
+  // 같은 장소를 잇는 도로 경로는 바뀌지 않는다. 서버가 캐시 지시를 주지 않아도 브라우저에 남은 응답을 그대로 쓴다.
+  // 시험 서버가 느려(0.4~1초) 다시 찾은 길의 경로 선이 늦게 그려지던 것을 없앤다.
+  const response = await fetch(`${OSRM}/${coordinates}?overview=full&geometries=geojson`, {
+    cache: "force-cache",
+  });
   const body = (await response.json()) as {
     code: string;
     routes?: { geometry: { coordinates: [number, number][] } }[];
