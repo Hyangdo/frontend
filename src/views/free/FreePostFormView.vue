@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { createFreePost, getFreePost, updateFreePost } from "@/api/freePosts";
 import { fieldErrorMap, toApiError } from "@/api/http";
 import { useResource } from "@/composables/useResource";
-import { SIDO, type SidoCode } from "@/constants/sido";
+import { SIDO, SIDO_ORDER, type SidoCode } from "@/constants/sido";
 import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
@@ -85,7 +85,7 @@ async function submit() {
         시·도
         <select v-model="sido" name="sidoCode" required>
           <option value="" disabled>시·도 선택</option>
-          <option v-for="(name, code) in SIDO" :key="code" :value="code">{{ name }}</option>
+          <option v-for="code in SIDO_ORDER" :key="code" :value="code">{{ SIDO[code] }}</option>
         </select>
       </label>
       <p v-if="fieldErrors.sidoCode" class="error">{{ fieldErrors.sidoCode }}</p>

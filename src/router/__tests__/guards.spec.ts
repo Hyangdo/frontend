@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import App from "@/App.vue";
 import type { Member } from "@/api/types";
@@ -76,17 +76,54 @@ describe("라우터 접근 제어", () => {
   });
 });
 
-it("시·도 17개와 전체를 표시하고 지역 변경 시 검색 조건을 유지하면서 페이지를 초기화한다", async () => {
+it("지역 탭은 전체와 권역 6개를 보여주고, 권역을 고르면 그 안의 시·도로 좁힐 수 있다", async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   await router.push("/ranking?tab=place&page=3");
   const wrapper = mount(App, { global: { plugins: [pinia, router] } });
-  const tabs = wrapper.get('nav[aria-label="시·도 선택"]');
-  expect(tabs.findAll("a")).toHaveLength(18);
-  const link = tabs.findAll("a").find((a) => a.text() === "경북")!;
+  const regions = wrapper.get('nav[aria-label="권역 선택"]');
+  expect(regions.findAll("a").map((a) => a.text())).toEqual([
+    "전체",
+    "수도권",
+    "강원",
+    "충청",
+    "전라",
+    "경상",
+    "제주",
+  ]);
+  expect(wrapper.find('nav[aria-label="시·도 선택"]').exists()).toBe(false);
+
+  // 권역을 바꾸면 다른 조건은 두고 첫 쪽으로 돌아간다.
+  const link = regions.findAll("a").find((a) => a.text() === "경상")!;
   expect(router.resolve(link.attributes("href")!).query).toEqual({
     tab: "place",
+    region: "gyeongsang",
+  });
+  await router.push(link.attributes("href")!);
+  await flushPromises();
+  const sidos = wrapper.get('nav[aria-label="시·도 선택"]');
+  expect(sidos.findAll("a").map((a) => a.text())).toEqual([
+    "경상 전체",
+    "부산",
+    "대구",
+    "울산",
+    "경북",
+    "경남",
+  ]);
+  const gyeongbuk = sidos.findAll("a").find((a) => a.text() === "경북")!;
+  expect(router.resolve(gyeongbuk.attributes("href")!).query).toEqual({
+    tab: "place",
+    region: "gyeongsang",
     sido: "47",
   });
+
+  // 시·도가 하나뿐인 권역은 시·도 줄이 없다. 예전 주소(?sido=)만 있어도 권역을 찾아 표시한다.
+  await router.push("/ranking?region=jeju");
+  await flushPromises();
+  expect(wrapper.find('nav[aria-label="시·도 선택"]').exists()).toBe(false);
+  await router.push("/ranking?sido=47");
+  await flushPromises();
+  expect(wrapper.get('nav[aria-label="권역 선택"] a[aria-current]').text()).toBe("경상");
+  expect(wrapper.get('nav[aria-label="시·도 선택"] a[aria-current]').text()).toBe("경북");
   wrapper.unmount();
 });

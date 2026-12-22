@@ -5,9 +5,9 @@ import { listCourses } from "@/api/courses";
 import { toApiError } from "@/api/http";
 import { listPlacePosts } from "@/api/placePosts";
 import LoadState from "@/components/LoadState.vue";
-import SidoTabs from "@/components/SidoTabs.vue";
+import AreaTabs from "@/components/AreaTabs.vue";
 import TabNav from "@/components/TabNav.vue";
-import { SIDO, type SidoCode } from "@/constants/sido";
+import { readArea } from "@/constants/sido";
 
 /** 표 한 행. 길과 장소 추천 글을 같은 모양으로 맞춘다. */
 interface Row {
@@ -31,7 +31,10 @@ const tabItems = computed(() =>
   TABS.map((t) => ({
     key: t.tab,
     label: t.label,
-    to: { path: route.path, query: { tab: t.tab, sido: route.query.sido } },
+    to: {
+      path: route.path,
+      query: { tab: t.tab, region: route.query.region, sido: route.query.sido },
+    },
     active: t.tab === tab.value,
   })),
 );
@@ -48,7 +51,7 @@ watch(
     const params = {
       sort: "score" as const,
       size: SIZE,
-      sidoCode: typeof q.sido === "string" && q.sido in SIDO ? (q.sido as SidoCode) : undefined,
+      sidoCode: readArea(q).sidoCode,
     };
     const controller = new AbortController();
     cleanup(() => controller.abort());
@@ -93,7 +96,7 @@ watch(
     <h1>랭킹</h1>
 
     <TabNav label="랭킹 선택" :items="tabItems" />
-    <SidoTabs />
+    <AreaTabs />
 
     <LoadState
       :loading="!rows"

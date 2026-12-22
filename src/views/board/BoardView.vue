@@ -9,10 +9,10 @@ import { CATEGORY_LABELS, type Category, type Page } from "@/api/types";
 import EntryCard from "@/components/EntryCard.vue";
 import LoadState from "@/components/LoadState.vue";
 import PagerNav from "@/components/PagerNav.vue";
-import SidoTabs from "@/components/SidoTabs.vue";
+import AreaTabs from "@/components/AreaTabs.vue";
 import TabNav from "@/components/TabNav.vue";
 import PlaceMapView from "./PlaceMapView.vue";
-import { SIDO, type SidoCode } from "@/constants/sido";
+import { SIDO, readArea } from "@/constants/sido";
 
 type Tab = "course" | "place" | "free";
 type Result =
@@ -68,7 +68,7 @@ watch(
     const common = {
       page: Number.isSafeInteger(pageNo) && pageNo > 0 ? pageNo : 1,
       keyword: keyword.value || undefined,
-      sidoCode: typeof q.sido === "string" && q.sido in SIDO ? (q.sido as SidoCode) : undefined,
+      sidoCode: readArea(q).sidoCode,
     };
     const controller = new AbortController();
     cleanup(() => controller.abort());
@@ -101,7 +101,10 @@ const tabItems = computed(() =>
   TABS.map((t) => ({
     key: t.tab,
     label: t.label,
-    to: { path: route.path, query: { tab: t.tab, sido: route.query.sido } },
+    to: {
+      path: route.path,
+      query: { tab: t.tab, region: route.query.region, sido: route.query.sido },
+    },
     active: t.tab === tab.value,
   })),
 );
@@ -129,7 +132,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
       <TabNav label="분류 선택" kind="filter" :items="categoryItems" />
       <TabNav class="view" label="보기 방식" kind="filter" :items="viewItems" />
     </div>
-    <SidoTabs />
+    <AreaTabs />
 
     <form class="row search" @submit.prevent="search">
       <input
