@@ -277,7 +277,7 @@ h1 {
 }
 .map {
   position: sticky;
-  top: 18px;
+  top: calc(var(--header-height) + 18px);
   /* 지도, 길 따라가기, 거리 보기가 한 화면에 들어오게 나눈다. */
   --map-height: clamp(300px, 42vh, 520px);
   --street-height: clamp(180px, 26vh, 300px);

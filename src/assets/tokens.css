@@ -12,10 +12,7 @@
   --hd-ink-400: #8a8378;
   --hd-ink-500: #6f6b63;
   --hd-ink-600: #57544e;
-  --hd-ink-800: #2e2e31;
-  --hd-ink-900: #1e1e20;
   --hd-ink-950: #1c1c1e; /* 먹 */
-  --hd-ink-1000: #151516;
 
   /* ── 원시 토큰: 황토 ── */
   --hd-ocher-50: #fbf3e4;
@@ -28,24 +25,14 @@
 
   /* ── 원시 토큰: 상태와 카테고리 ── */
   --hd-pine-600: #256b4a;
-  --hd-pine-300: #7cc29c;
   --hd-pine-50: #e3efe6;
-  --hd-pine-950: #17281f;
   --hd-clay-600: #a8321f;
-  --hd-clay-300: #f08a78;
   --hd-clay-50: #f8e4de;
-  --hd-clay-950: #2e1814;
-  --hd-clay-500: #c9442f;
   --hd-amber-700: #8a5a00;
-  --hd-amber-300: #e5b94e;
   --hd-amber-50: #fbefc4;
-  --hd-amber-950: #2b2310;
   --hd-indigo-600: #1f4e86;
-  --hd-indigo-300: #8db4e8;
   --hd-indigo-50: #e2eaf4;
-  --hd-indigo-950: #152131;
   --hd-persimmon-600: #b4501a;
-  --hd-persimmon-300: #f0975f;
 
   /* ── 의미 토큰: 배경 ── */
   --color-bg: var(--hd-ink-50); /* 페이지 바탕 */
@@ -102,56 +89,4 @@
   --color-category-spot: var(--hd-indigo-600); /* 여행지 */
   --color-category-food: var(--hd-persimmon-600); /* 맛집 */
   --color-category-goods: var(--hd-pine-600); /* 특산물 */
-}
-
-[data-theme="dark"] {
-  --color-bg: var(--hd-ink-1000);
-  --color-bg-subtle: #101011;
-  --color-surface: var(--hd-ink-900);
-  --color-surface-inverse: var(--hd-ink-50);
-  --color-overlay: rgb(0 0 0 / 0.6);
-
-  --color-text: var(--hd-ink-50);
-  --color-text-secondary: #b8b3a8;
-  --color-text-muted: #958f85;
-  --color-text-disabled: #5a5a5f;
-  --color-text-inverse: var(--hd-ink-950);
-  --color-text-brand: var(--hd-ocher-300);
-
-  --color-border: var(--hd-ink-800);
-  --color-border-strong: #5a5a5f;
-  --color-border-control: #737379;
-  --color-focus-ring: var(--hd-ocher-300);
-
-  --color-action-primary: var(--hd-ink-50);
-  --color-action-primary-hover: var(--hd-ink-200);
-  --color-on-action-primary: var(--hd-ink-950);
-  --color-action-accent: var(--hd-ocher-300);
-  --color-action-accent-hover: var(--hd-ocher-500);
-  --color-on-action-accent: var(--hd-ink-950);
-  --color-action-secondary: #28282b;
-  --color-action-secondary-hover: #333336;
-  --color-on-action-secondary: var(--hd-ink-50);
-  --color-action-danger: var(--hd-clay-500);
-  --color-on-action-danger: #ffffff;
-  --color-selected-bg: #2a2114;
-  --color-selected-border: var(--hd-ocher-300);
-
-  --color-success: var(--hd-pine-300);
-  --color-success-bg: var(--hd-pine-950);
-  --color-warning: var(--hd-amber-300);
-  --color-warning-bg: var(--hd-amber-950);
-  --color-danger: var(--hd-clay-300);
-  --color-danger-bg: var(--hd-clay-950);
-  --color-info: var(--hd-indigo-300);
-  --color-info-bg: var(--hd-indigo-950);
-
-  --color-rank-first: var(--hd-ocher-300);
-  --color-on-rank-first: var(--hd-ink-950);
-  --color-rank-rest: #28282b;
-  --color-on-rank-rest: var(--hd-ink-50);
-  --color-like: var(--hd-clay-300);
-  --color-category-spot: var(--hd-indigo-300);
-  --color-category-food: var(--hd-persimmon-300);
-  --color-category-goods: var(--hd-pine-300);
 }

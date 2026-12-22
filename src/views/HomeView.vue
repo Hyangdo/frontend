@@ -151,22 +151,25 @@ onBeforeUnmount(() => {
   window.removeEventListener("pointerup", onRelease);
   window.removeEventListener("pointercancel", onRelease);
 });
+/** 무대가 붙는 줄: 화면 위에 붙은 상단바 바로 아래(px) */
+function stickAt() {
+  const stage = showcase.value?.firstElementChild;
+  return stage ? parseFloat(getComputedStyle(stage).top) || 0 : 0;
+}
 /** 붙어 있는 동안 스크롤할 수 있는 거리(px). 화면에 없거나 재지 못하면 0. */
 function travel() {
   const height = showcase.value?.getBoundingClientRect().height ?? 0;
-  return Math.max(0, height - window.innerHeight);
+  return Math.max(0, height - (window.innerHeight - stickAt()));
 }
-/** 무대가 화면 위쪽에 닿기 전(위에 헤더가 보일 때)에는 아래쪽이 그만큼 잘린다. 잘린 높이(px). */
+/** 무대가 붙는 줄에 닿기 전에는 아래쪽이 그만큼 잘린다. 잘린 높이(px). */
 const cut = ref(0);
 function onScroll() {
-  cut.value = Math.max(0, showcase.value?.getBoundingClientRect().top ?? 0);
+  const below = (showcase.value?.getBoundingClientRect().top ?? 0) - stickAt();
+  cut.value = Math.max(0, below);
   const count = courses.value?.length ?? 0;
   const distance = travel();
   if (!count || !distance) return;
-  const progress = Math.min(
-    0.9999,
-    Math.max(0, -showcase.value!.getBoundingClientRect().top / distance),
-  );
+  const progress = Math.min(0.9999, Math.max(0, -below / distance));
   // 사진이 하나도 없으면 스크롤한 만큼 길만 넘긴다.
   if (!shots.value.length) return void (selected.value = Math.floor(progress * count));
   step.value = Math.floor(progress * shots.value.length);
@@ -184,7 +187,7 @@ function show(k: number) {
   step.value = k;
   selected.value = shot.courseIndex;
   if (!distance) return;
-  const start = showcase.value!.getBoundingClientRect().top + window.scrollY;
+  const start = showcase.value!.getBoundingClientRect().top + window.scrollY - stickAt();
   window.scrollTo({
     top: start + ((k + 0.5) / shots.value.length) * distance,
     behavior: "smooth",
@@ -452,6 +455,10 @@ void loadStories();
 .home {
   padding-block: 32px 64px;
 }
+/* 히어로가 있으면 처음부터 상단바 밑에 붙어, 처음 스크롤부터 사진이 넘어가게 한다 */
+.home:has(> .showcase) {
+  padding-top: 0;
+}
 .block {
   display: grid;
   gap: var(--space-stack);
@@ -474,10 +481,11 @@ h2 {
 }
 .stage {
   position: sticky;
-  top: 0;
+  /* 상단바 바로 아래에 붙어 남은 화면을 채운다 */
+  top: var(--header-height);
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: 100vh;
+  height: calc(100vh - var(--header-height));
   overflow: hidden;
 }
 /* 뒤에 화면 가득 깔린 지도 */

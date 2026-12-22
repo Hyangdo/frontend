@@ -8,6 +8,14 @@ import { useAuthStore } from "@/stores/auth";
 
 // jsdom에는 scrollTo가 없다. 라우터의 scrollBehavior가 부른다.
 window.scrollTo = vi.fn();
+// jsdom에는 ResizeObserver도 없다. 상단바가 자기 높이를 재는 데 쓴다.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
 
 const member: Member = {
   memberId: 3,

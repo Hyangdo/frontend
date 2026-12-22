@@ -1,11 +1,11 @@
-/* 색은 tokens.css의 의미 토큰(--color-*)만 쓴다. 다크 모드는 html[data-theme="dark"]로 켠다(index.html 참고) */
+/* 색은 tokens.css의 의미 토큰(--color-*)만 쓴다 */
 @import "./tokens.css";
 
-[data-theme="dark"] {
-  color-scheme: dark;
-}
-
 :root {
+  /* 화면 위에 붙은 상단바의 높이. AppHeader가 재서 넣는다 */
+  --header-height: 56px;
+  /* 앞뒤 이동이나 scrollIntoView가 상단바 밑에 가리지 않게 한다 */
+  scroll-padding-top: var(--header-height);
   --font-title: "Do Hyeon", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", system-ui, sans-serif;
   /* 크게 쓰는 제목용 명조 */
