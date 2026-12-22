@@ -6,6 +6,8 @@
   --header-height: 72px;
   /* 앞뒤 이동이나 scrollIntoView가 상단바 밑에 가리지 않게 한다 */
   scroll-padding-top: var(--header-height);
+  /* 스크롤바 자리를 늘 비워 둔다. 긴 화면과 짧은 화면을 오갈 때, 팝업으로 스크롤을 막을 때 가로 폭이 달라져 화면이 옆으로 밀리는 것을 막는다 */
+  scrollbar-gutter: stable;
   --font-body: "Noto Sans KR", system-ui, sans-serif;
   /* 제목과 큰 탭에 쓰는 명조 */
   --font-display: "Noto Serif KR", "Nanum Myeongjo", serif;
@@ -397,6 +399,77 @@ form small:not(:empty) {
   display: block;
   margin-top: 6px;
   color: var(--color-danger);
+}
+
+/* 상세 화면 머리의 공통 조각(길 상세, 장소 추천 글 상세)
+   - .crumbs: 첫 줄. 뒤로, 어디에 속한 글인지(게시판·시·도·해시태그). 링크는 가리키면 먹색
+   - .back: 뒤로. 쪽 넘김과 같은 작은 먹선 네모
+   - .acts: 버튼 줄. 왼쪽에 주 동작, 오른쪽 끝에 도구
+   - .tools > .tool: 아이콘만 든 붙은 먹선 네모(링크 복사·수정·삭제). .del은 되돌릴 수 없는 동작 */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.crumbs a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.back {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  margin-right: 2px;
+  padding: 0;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+
+.acts > .row {
+  gap: 8px;
+}
+
+/* 구역 머리의 링크 버튼에 붙는 위 여백은 이 줄에서는 뺀다 */
+.lede .acts .btn {
+  margin-top: 0;
+}
+
+.tools {
+  display: flex;
+}
+
+.tool {
+  min-width: 40px;
+  padding: 0 11px;
+}
+
+.tools > * + * {
+  margin-left: -1px;
+}
+
+.tool.del {
+  color: var(--color-danger);
+}
+
+.tool.del:hover:where(:not(:disabled)) {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-surface);
+}
+
+/* 채운 아이콘: 누른 좋아요, 따라가기의 세모·네모 */
+.icon.full {
+  fill: currentColor;
 }
 
 /* 화면에는 안 보이고 읽어 주기만 하는 글. 아이콘만 있는 버튼의 이름에 쓴다 */

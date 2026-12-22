@@ -180,8 +180,8 @@ async function act(action: "like" | "delete") {
             </li>
           </ul>
           <!-- 버튼 줄: 왼쪽에 주 동작, 오른쪽 끝에 아이콘만 든 도구 -->
-          <div class="bar">
-            <div class="row main">
+          <div class="acts">
+            <div class="row">
               <button :aria-pressed="course.liked" :disabled="busy" @click="act('like')">
                 <svg
                   class="icon"
@@ -339,25 +339,6 @@ h1 {
 p {
   margin: 0;
 }
-/* 머리 첫 줄: 뒤로 · 게시판 · 시·도 · 해시태그. 링크는 가리키면 먹색 */
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 10px;
-}
-.crumbs a:hover {
-  color: var(--color-text);
-  text-decoration: underline;
-}
-/* 뒤로: 쪽 넘김과 같은 작은 먹선 네모 */
-.back {
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  margin-right: 2px;
-  padding: 0;
-}
 .lede p.label {
   color: var(--color-text-secondary);
   white-space: normal;
@@ -390,45 +371,6 @@ p {
   letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px 16px;
-  width: 100%;
-}
-.main {
-  gap: 8px;
-}
-/* 구역 머리의 링크 버튼에 붙는 위 여백(main.css)은 이 줄에서는 뺀다 */
-.bar .btn {
-  margin-top: 0;
-}
-/* 도구: 아이콘만 든 붙은 먹선 네모 */
-.tools {
-  display: flex;
-}
-.tools :deep(.tool),
-.tool {
-  min-width: 40px;
-  padding: 0 11px;
-}
-.tools > * + * {
-  margin-left: -1px;
-}
-.del {
-  color: var(--color-danger);
-}
-.del:hover:where(:not(:disabled)) {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: var(--color-surface);
-}
-/* 채운 아이콘: 누른 좋아요, 따라가기의 세모·네모 */
-.icon.full {
-  fill: currentColor;
 }
 
 /* 지도와 거리 보기 */
