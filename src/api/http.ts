@@ -13,3 +13,9 @@ export function toApiError(error: unknown): ApiError | null {
   }
   return null;
 }
+
+/** 서버의 입력 오류를 { 입력칸: 이유 }로 바꾼다. 입력 오류가 없으면 null. */
+export function fieldErrorMap(error: ApiError | null): Record<string, string> | null {
+  if (!error?.fieldErrors?.length) return null;
+  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.reason]));
+}

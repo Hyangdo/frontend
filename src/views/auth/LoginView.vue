@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { toApiError } from "@/api/http";
+import { fieldErrorMap, toApiError } from "@/api/http";
 import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
@@ -32,10 +32,11 @@ async function submit() {
     await router.replace(redirectTarget());
   } catch (e) {
     const apiError = toApiError(e);
+    const fields = fieldErrorMap(apiError);
     if (apiError?.code === "LOGIN_FAILED") {
       error.value = "아이디 또는 비밀번호가 맞지 않습니다.";
-    } else if (apiError?.fieldErrors?.length) {
-      fieldErrors.value = Object.fromEntries(apiError.fieldErrors.map((f) => [f.field, f.reason]));
+    } else if (fields) {
+      fieldErrors.value = fields;
     } else {
       error.value = apiError?.message ?? "로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }

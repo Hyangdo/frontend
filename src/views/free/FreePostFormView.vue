@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { createFreePost, getFreePost, updateFreePost } from "@/api/freePosts";
-import { toApiError } from "@/api/http";
+import { fieldErrorMap, toApiError } from "@/api/http";
+import { useResource } from "@/composables/useResource";
 import { SIDO, type SidoCode } from "@/constants/sido";
 import { useAuthStore } from "@/stores/auth";
 
@@ -19,8 +19,6 @@ const sido = ref<SidoCode | "">("");
 const title = ref("");
 const content = ref("");
 
-const loading = ref(false);
-const loadError = ref("");
 const saving = ref(false);
 const error = ref("");
 const fieldErrors = ref<Record<string, string>>({});
@@ -31,36 +29,23 @@ const canSubmit = computed(
 );
 
 // 수정 화면은 기존 값을 채운다. 작성자가 아니면 상세로 돌려보낸다.
-watch(
-  editId,
-  async (id, _, cleanup) => {
-    if (id === null) return;
-    const controller = new AbortController();
-    cleanup(() => controller.abort());
-    loading.value = true;
-    loadError.value = "";
-    try {
-      const post = await getFreePost(id, controller.signal);
-      if (controller.signal.aborted) return;
-      if (post.author.memberId !== auth.member?.memberId) {
-        await router.replace({ name: "free-post-detail", params: { id } });
-        return;
-      }
-      sido.value = post.sidoCode;
-      title.value = post.title;
-      content.value = post.content;
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      loadError.value =
-        axios.isAxiosError(e) && e.response?.status === 404
-          ? "찾을 수 없는 글입니다."
-          : (toApiError(e)?.message ?? "글을 불러오지 못했습니다.");
-    } finally {
-      if (!controller.signal.aborted) loading.value = false;
+const {
+  loading,
+  error: loadFailed,
+  notFound,
+} = useResource(() => route.params.id, getFreePost, {
+  fallback: "글을 불러오지 못했습니다.",
+  onLoaded: async (post) => {
+    if (post.author.memberId !== auth.member?.memberId) {
+      await router.replace({ name: "free-post-detail", params: { id: post.freePostId } });
+      return;
     }
+    sido.value = post.sidoCode;
+    title.value = post.title;
+    content.value = post.content;
   },
-  { immediate: true },
-);
+});
+const loadError = computed(() => (notFound.value ? "찾을 수 없는 글입니다." : loadFailed.value));
 
 async function submit() {
   if (!canSubmit.value || !sido.value) return;
@@ -76,8 +61,9 @@ async function submit() {
     await router.push({ name: "free-post-detail", params: { id } });
   } catch (e) {
     const apiError = toApiError(e);
-    if (apiError?.fieldErrors?.length) {
-      fieldErrors.value = Object.fromEntries(apiError.fieldErrors.map((f) => [f.field, f.reason]));
+    const fields = fieldErrorMap(apiError);
+    if (fields) {
+      fieldErrors.value = fields;
     } else {
       error.value = apiError?.message ?? "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }
