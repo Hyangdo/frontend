@@ -2,7 +2,8 @@
 import { onMounted, ref, watch } from "vue";
 import { loadMaps, type Point } from "@/lib/kakaoMaps";
 
-// 그 위치의 거리 사진(카카오 로드뷰). 끌어서 둘러볼 수 있다. 위치가 바뀌면 그 자리의 사진으로 바꾼다.
+// 그 위치의 거리 사진(카카오 로드뷰). 경치만 보여준다: 끌어서 둘러볼 수는 있지만 단추와 이동 화살표는 없다.
+// 위치가 바뀌면 그 자리의 사진으로 바꾼다.
 // 근처에 찍힌 사진이 없거나 불러오지 못하면 구역을 통째로 보여주지 않는다.
 // 제목은 기본 슬롯으로 바꿀 수 있다. 높이는 --street-height로 정한다.
 const props = defineProps<{ point: Point }>();
@@ -64,7 +65,8 @@ onMounted(async () => {
   <!-- 로드뷰가 붙을 자리는 남겨 둬야 해서, 사진이 없을 때에도 지우지 않고 숨긴다. -->
   <section v-show="state !== 'none'" class="street" aria-label="거리 보기">
     <slot><h2>거리 보기</h2></slot>
-    <div ref="element" class="view"></div>
+    <!-- 휠은 로드뷰 확대에 쓰이지 않고 페이지를 내리게, 로드뷰에 닿기 전에 막는다. -->
+    <div ref="element" class="view" @wheel.capture.stop></div>
   </section>
 </template>
 
@@ -77,5 +79,9 @@ h2 {
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-bg-subtle);
+}
+/* 로드뷰가 만드는 조작 요소를 숨긴다: 확대·나침반 단추, 이동 화살표, 도로 이름, 미니맵 */
+.view :deep(:is([id^="_box_util_"], [id^="_al_"], [id^="_il_"], [id^="_mm_"])) {
+  display: none !important;
 }
 </style>
