@@ -6,6 +6,7 @@ import { SIDO } from "@/constants/sido";
 import KakaoMap from "@/components/KakaoMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
+import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 import { getCourse, deleteCourse, setCourseLike } from "@/api/courses";
 import { useResource } from "@/composables/useResource";
 import { toApiError } from "@/api/http";
@@ -147,21 +148,29 @@ async function act(action: "like" | "delete") {
                 ></span
               >
             </h2>
-            <button
-              v-for="(p, i) in places"
-              :key="p.visitOrder"
-              class="card stop"
-              @click="focus(p)"
-            >
-              <span class="chip">{{ i + 1 }}</span>
-              <span
+            <div v-for="(p, i) in places" :key="p.visitOrder" class="card stop" @click="focus(p)">
+              <button
+                type="button"
+                class="chip number"
+                :aria-label="p.placeName + ' 지도에서 보기'"
+              >
+                {{ i + 1 }}
+              </button>
+              <span v-if="p.visitTime" class="time">{{ p.visitTime.slice(0, 5) }}</span>
+              <span class="body"
                 ><strong>{{ p.placeName }}</strong>
-                <span v-if="p.visitTime || p.stayMinutes" class="muted">{{
-                  [p.visitTime, p.stayMinutes && p.stayMinutes + "분"].filter(Boolean).join(" · ")
-                }}</span>
+                <span v-if="p.stayMinutes" class="muted">{{ p.stayMinutes }}분 머묾</span>
                 <span v-if="p.memo" class="memo">{{ p.memo }}</span></span
               >
-            </button>
+              <a
+                class="route"
+                :href="kakaoRouteUrl(p.placeName, p)"
+                target="_blank"
+                rel="noopener"
+                @click.stop
+                >길찾기</a
+              >
+            </div>
           </section>
         </div>
       </div>
@@ -202,12 +211,29 @@ section {
   margin-bottom: 24px;
 }
 .stop {
-  width: 100%;
-  justify-content: flex-start;
+  display: flex;
   align-items: flex-start;
   gap: 14px;
-  text-align: left;
   margin-bottom: 10px;
+  cursor: pointer;
+}
+.number {
+  flex: none;
+  min-height: 0;
+  border: 0;
+}
+.time {
+  flex: none;
+  font-family: var(--font-title);
+  font-size: var(--text-lg);
+  color: var(--ind);
+}
+.body {
+  flex: 1;
+}
+.route {
+  flex: none;
+  font-size: var(--text-sm);
 }
 .stop:hover {
   border-color: var(--ind);

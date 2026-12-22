@@ -13,6 +13,7 @@ import {
 import { CATEGORY_LABELS } from "@/api/types";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO } from "@/constants/sido";
+import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
@@ -155,7 +156,17 @@ async function openCart() {
       <p class="content">{{ post.content }}</p>
 
       <section>
-        <h2>{{ post.category === "SPECIALTY" ? "판매처" : "장소" }}: {{ post.placeName }}</h2>
+        <div class="row place-head">
+          <h2>{{ post.category === "SPECIALTY" ? "판매처" : "장소" }}: {{ post.placeName }}</h2>
+          <a
+            v-if="point"
+            class="btn"
+            :href="kakaoRouteUrl(post.placeName, point)"
+            target="_blank"
+            rel="noopener"
+            >카카오맵에서 길찾기</a
+          >
+        </div>
         <KakaoMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
     </template>
@@ -202,6 +213,13 @@ h1 {
 [aria-pressed="true"] {
   background: var(--indbg);
   color: white;
+}
+.place-head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.place-head h2 {
+  margin: 0;
 }
 .content {
   margin-block: 0 32px;
