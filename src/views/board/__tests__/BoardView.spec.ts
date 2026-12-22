@@ -113,7 +113,7 @@ it("지도 보기는 50개까지 한 번에 받아 핀으로 넘기고, 핀을 �
   };
   vi.mocked(listPlacePosts).mockResolvedValue({ items: [post], page: 1, size: 50, totalCount: 1 });
   await router.push("/board?tab=place&view=map&page=3");
-  const w = mount(BoardView, { global: { plugins: [router], stubs: { KakaoMap: true } } });
+  const w = mount(BoardView, { global: { plugins: [router], stubs: { BaseMap: true } } });
   await flushPromises();
 
   expect(listPlacePosts).toHaveBeenCalledWith(
@@ -127,7 +127,7 @@ it("지도 보기는 50개까지 한 번에 받아 핀으로 넘기고, 핀을 �
     },
     expect.anything(),
   );
-  const map = w.getComponent({ name: "KakaoMap" });
+  const map = w.getComponent({ name: "BaseMap" });
   expect(map.props("markers")).toEqual([
     { key: 12, lat: 36.1, lng: 128.3, label: "역전 국밥", active: false },
   ]);

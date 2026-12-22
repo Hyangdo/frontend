@@ -21,9 +21,13 @@ it("장소를 경도,위도 순서로 이어 부르고 경로 좌표를 돌려�
 
   await expect(roadPath(stops)).resolves.toEqual(path);
   expect(fetch.mock.calls[0]![0]).toContain("/126.94,33.45;126.52,33.51?");
+
+  // 같은 구간은 다시 부르지 않는다.
+  await expect(roadPath(stops)).resolves.toEqual(path);
+  expect(fetch).toHaveBeenCalledOnce();
 });
 
 it("경로를 못 찾으면 던진다", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => ({ code: "NoRoute" }) }));
-  await expect(roadPath(stops)).rejects.toThrow();
+  await expect(roadPath([stops[1]!, stops[0]!])).rejects.toThrow();
 });

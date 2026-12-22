@@ -5,7 +5,7 @@ import { listCourses, type CourseSummary } from "@/api/courses";
 import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS } from "@/api/types";
-import RouteMap3d from "@/components/RouteMap3d.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
 import { SIDO, readArea } from "@/constants/sido";
 import { loadMapLibre } from "@/lib/maplibre";
@@ -101,7 +101,13 @@ void loadStories();
       </div>
       <template v-else-if="course">
         <div class="route">
-          <RouteMap3d v-if="course.items[0]" :points="course.items" />
+          <BaseMap
+            v-if="course.items[0]"
+            fit-route
+            preview
+            :center="course.items[0]"
+            :points="course.items"
+          />
           <div class="card route-detail">
             <div class="row route-top">
               <span class="chip">{{ SIDO[course.sidoCode] }}</span>

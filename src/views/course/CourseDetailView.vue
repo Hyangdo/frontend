@@ -5,7 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
 import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
@@ -169,7 +169,7 @@ async function act(action: "like" | "delete") {
       </header>
       <div class="layout">
         <div class="map">
-          <KakaoMap
+          <BaseMap
             fit-route
             v-if="center"
             :center="center"

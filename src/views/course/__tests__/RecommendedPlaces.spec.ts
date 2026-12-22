@@ -38,7 +38,7 @@ it("시·도를 고르면 추천 장소가 나오고, 담으면 선택한 일차
   vi.mocked(listPlacePosts).mockResolvedValue({ items: [post], page: 1, size: 10, totalCount: 1 });
   vi.mocked(createCourse).mockResolvedValue(3);
   const w = mount(Maker, {
-    global: { plugins: [router], stubs: { KakaoMap: true, PlaceSearch: true } },
+    global: { plugins: [router], stubs: { BaseMap: true, PlaceSearch: true } },
   });
   await flushPromises();
   expect(w.find(".recommended").exists()).toBe(false);

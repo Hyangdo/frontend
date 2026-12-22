@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 function mountHome() {
-  return mount(HomeView, { global: { plugins: [router], stubs: { RouteMap3d: true } } });
+  return mount(HomeView, { global: { plugins: [router], stubs: { BaseMap: true } } });
 }
 
 it("인기 길 1~3위를 번호 버튼으로 넘기고 일차별 장소 순서를 보여준다", async () => {

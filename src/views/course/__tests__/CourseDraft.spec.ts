@@ -32,7 +32,7 @@ beforeEach(async () => {
   await router.push("/course-maker");
 });
 
-const mountMaker = () => mount(Maker, { global: { plugins: [router], stubs: { KakaoMap: true } } });
+const mountMaker = () => mount(Maker, { global: { plugins: [router], stubs: { BaseMap: true } } });
 
 it("쓰는 동안 자동 저장하고, 검색 결과를 누르면 바로 담는다. 저장하면 지운다", async () => {
   vi.mocked(searchPlaces).mockResolvedValue([

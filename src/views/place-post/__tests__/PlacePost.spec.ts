@@ -9,7 +9,7 @@ import {
 } from "@/api/placePosts";
 import { draftPlacePost } from "@/api/ai";
 import { listCourses } from "@/api/courses";
-import KakaoMap from "@/components/KakaoMap.vue";
+import BaseMap from "@/components/BaseMap.vue";
 import router from "@/router";
 import { apiError, signIn } from "@/test/helpers";
 import Detail from "../PlacePostDetailView.vue";
@@ -43,7 +43,7 @@ const post: PlacePostDetail = {
   updatedAt: "2026-12-22T09:30:00",
 };
 
-const global = { plugins: [router], stubs: { KakaoMap: true } };
+const global = { plugins: [router], stubs: { BaseMap: true } };
 
 const notFound = () => apiError(404, "NOT_FOUND", "없음");
 
@@ -107,7 +107,7 @@ describe("장소 추천 글 작성·수정", () => {
     const submit = () => w.find("button[type=submit]").element as HTMLButtonElement;
     expect(submit().disabled).toBe(true);
 
-    w.findComponent(KakaoMap).vm.$emit("select", { lat: 36.09, lng: 128.3 });
+    w.findComponent(BaseMap).vm.$emit("select", { lat: 36.09, lng: 128.3 });
     await flushPromises();
     expect(submit().disabled).toBe(false);
     await w.find("form").trigger("submit");
