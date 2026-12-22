@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { fieldErrorMap, toApiError } from "@/api/http";
 import type { MemberDetail } from "@/api/types";
+import { PASSWORD_HINT } from "@/lib/memberRules";
 import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
@@ -163,6 +164,7 @@ void load();
             autocomplete="new-password"
           />
         </label>
+        <p class="muted">{{ PASSWORD_HINT }}</p>
         <p v-if="fieldErrors.newPassword" class="error">{{ fieldErrors.newPassword }}</p>
 
         <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>

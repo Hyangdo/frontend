@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { fieldErrorMap, toApiError } from "@/api/http";
 import { checkLoginId, signup } from "@/api/members";
+import { LOGIN_ID_HINT, LOGIN_ID_RULE, PASSWORD_HINT, PASSWORD_RULE } from "@/lib/memberRules";
 
 const router = useRouter();
 
@@ -20,6 +21,8 @@ const error = ref("");
 const fieldErrors = ref<Record<string, string>>({});
 
 const trimmedId = computed(() => loginId.value.trim());
+const idValid = computed(() => LOGIN_ID_RULE.test(trimmedId.value));
+const passwordValid = computed(() => PASSWORD_RULE.test(password.value));
 const idChecked = computed(() => checkedId.value !== null && checkedId.value === trimmedId.value);
 const passwordMismatch = computed(
   () => passwordConfirm.value !== "" && password.value !== passwordConfirm.value,
@@ -27,7 +30,7 @@ const passwordMismatch = computed(
 const canSubmit = computed(
   () =>
     idChecked.value &&
-    password.value !== "" &&
+    passwordValid.value &&
     password.value === passwordConfirm.value &&
     nickname.value.trim() !== "" &&
     !submitting.value,
@@ -96,10 +99,11 @@ async function submit() {
           required
           @input="onIdInput"
         />
-        <button type="button" :disabled="!trimmedId || checking || idChecked" @click="checkId">
+        <button type="button" :disabled="!idValid || checking || idChecked" @click="checkId">
           중복 확인
         </button>
       </div>
+      <p :class="trimmedId && !idValid ? 'error' : 'muted'">{{ LOGIN_ID_HINT }}</p>
       <p v-if="idMessage" :class="idChecked ? 'ok' : 'error'" role="status">{{ idMessage }}</p>
       <p v-if="fieldErrors.loginId" class="error">{{ fieldErrors.loginId }}</p>
 
@@ -113,6 +117,7 @@ async function submit() {
           required
         />
       </label>
+      <p :class="password && !passwordValid ? 'error' : 'muted'">{{ PASSWORD_HINT }}</p>
       <p v-if="fieldErrors.password" class="error">{{ fieldErrors.password }}</p>
 
       <label>
