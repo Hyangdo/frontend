@@ -161,8 +161,8 @@ article button {
 }
 .tabs [aria-pressed="true"],
 .number {
-  background: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 .number {
   border-radius: 50%;
@@ -177,11 +177,11 @@ article button {
   font-size: var(--text-sm);
 }
 .empty {
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-lg);
   padding: 48px 12px;
   text-align: center;
-  color: var(--mute);
+  color: var(--color-text-muted);
 }
 @media (max-width: 900px) {
   .row {

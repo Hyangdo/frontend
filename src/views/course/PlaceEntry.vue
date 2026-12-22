@@ -59,8 +59,8 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
   flex: 1;
 }
 .add {
-  background: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 @media (max-width: 900px) {
   .row {

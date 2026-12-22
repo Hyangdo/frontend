@@ -1,15 +1,11 @@
-/* 색과 글꼴은 specs/hyangdo-example.html을 따른다: 쪽빛 주색, 단청 빨강 강조, 한지 바탕 */
+/* 색은 tokens.css의 의미 토큰(--color-*)만 쓴다. 다크 모드는 html[data-theme="dark"]로 켠다(index.html 참고) */
+@import "./tokens.css";
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#f6f4ee, #0f151d);
-  --ink: light-dark(#18202b, #e8ecf2);
-  --mute: light-dark(#5d6672, #9aa5b3);
-  --ind: light-dark(#1d4f91, #79a3e6);
-  --indbg: light-dark(#1d4f91, #173866);
-  --acc: light-dark(#d9412b, #ff7c66);
-  --card: light-dark(#fff, #17202b);
-  --line: light-dark(#dcd7cb, #2b3543);
-  --sea: light-dark(#dce7f2, #122238);
   --font-title: "Do Hyeon", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", system-ui, sans-serif;
 
@@ -50,8 +46,8 @@
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--color-bg);
+  color: var(--color-text);
   font: 16px/1.55 var(--font-body);
   overflow-x: clip;
 }
@@ -79,7 +75,7 @@ h3 {
 }
 
 a {
-  color: var(--ind);
+  color: var(--color-text-brand);
 }
 
 button,
@@ -97,10 +93,10 @@ button,
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--ink);
+  background: var(--color-surface);
+  color: var(--color-text);
   text-decoration: none;
   cursor: pointer;
 }
@@ -112,9 +108,9 @@ button:disabled {
 
 button.pri,
 .btn.pri {
-  background: var(--acc);
-  border-color: var(--acc);
-  color: #fff;
+  background: var(--color-action-accent);
+  border-color: var(--color-action-accent);
+  color: var(--color-on-action-accent);
   font-weight: 700;
 }
 
@@ -124,18 +120,18 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
-  background: var(--card);
+  background: var(--color-surface);
 }
 
 :is(button, select, input, textarea, a):focus-visible {
-  outline: 3px solid var(--ind);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
 .app-header :is(button, a):focus-visible {
-  outline-color: #fff;
+  outline-color: currentColor;
 }
 
 /* 화면 폭을 잡는 공통 틀 */
@@ -148,15 +144,15 @@ textarea {
 
 .card {
   padding: var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--card);
+  background: var(--color-surface);
 }
 
 /* 오류 문구. 화면이 알려야 하는 오류는 role="alert", 입력칸 아래 안내는 .error나 폼 안의 small */
 [role="alert"],
 .error {
-  color: var(--acc);
+  color: var(--color-danger);
 }
 
 .error {
@@ -167,11 +163,11 @@ textarea {
 form small:not(:empty) {
   display: block;
   margin-top: 6px;
-  color: var(--acc);
+  color: var(--color-danger);
 }
 
 .muted {
-  color: var(--mute);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -186,8 +182,8 @@ form small:not(:empty) {
   display: inline-block;
   padding: 2px 10px;
   border-radius: var(--radius-pill);
-  background: var(--sea);
-  color: var(--ind);
+  background: var(--color-selected-bg);
+  color: var(--color-text-brand);
   font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;

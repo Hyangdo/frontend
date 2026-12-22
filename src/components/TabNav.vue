@@ -28,18 +28,18 @@ withDefaults(
 <style scoped>
 a {
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--ink);
+  background: var(--color-surface);
+  color: var(--color-text);
   text-decoration: none;
 }
 .tabs a {
   font-weight: 700;
 }
 a[aria-current] {
-  background: var(--indbg);
-  border-color: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 </style>

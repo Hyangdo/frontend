@@ -247,8 +247,8 @@ h1 {
   font-weight: 700;
 }
 [aria-pressed="true"] {
-  background: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 .related {
   display: grid;

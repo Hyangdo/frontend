@@ -108,7 +108,7 @@ onMounted(async () => {
           position: position(point),
           yAnchor: 0.5,
           content:
-            '<span style="display:block;width:52px;height:52px;border-radius:50%;border:4px solid var(--acc);box-shadow:0 0 0 6px #ffffffaa;pointer-events:none"></span>',
+            '<span style="display:block;width:52px;height:52px;border-radius:50%;border:4px solid var(--color-action-accent);box-shadow:0 0 0 6px #ffffffaa;pointer-events:none"></span>',
         });
         cleanup(() => ring.setMap(null));
       },
@@ -123,7 +123,7 @@ onMounted(async () => {
           const button = document.createElement("button");
           button.type = "button";
           button.textContent = marker.label;
-          button.style.cssText = `min-height:0;padding:4px 10px;border:2px solid white;border-radius:99px;background:${marker.active ? "var(--acc)" : "var(--indbg)"};color:white;font:700 13px var(--font-body);white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px #0006`;
+          button.style.cssText = `min-height:0;padding:4px 10px;border:2px solid white;border-radius:99px;background:${marker.active ? "var(--color-action-accent)" : "var(--color-action-primary)"};color:${marker.active ? "var(--color-on-action-accent)" : "var(--color-on-action-primary)"};font:700 13px var(--font-body);white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px #0006`;
           button.addEventListener("click", () => emit("pick", marker.key));
           markerPins.push(
             new maps.CustomOverlay({
@@ -158,7 +158,7 @@ onMounted(async () => {
           position: position(point),
           yAnchor: 0.5,
           content:
-            '<span style="display:block;background:#fff;border:4px solid #18202b;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 4px #ffffff88"></span>',
+            '<span style="display:block;background:#fff;border:4px solid #1c1c1e;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 4px #ffffff88"></span>',
         });
         cleanup(() => preview.setMap(null));
       },
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
     aria-label="방문 순서 지도"
     style="
       height: var(--map-height, 340px);
-      background: var(--sea);
+      background: var(--color-bg-subtle);
       border-radius: var(--radius-lg);
     "
   ></div>
