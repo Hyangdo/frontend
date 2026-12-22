@@ -3,8 +3,9 @@ import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { toApiError } from "@/api/http";
 import LoadState from "@/components/LoadState.vue";
+import ArrowIcon from "@/components/ArrowIcon.vue";
 import PagerNav from "@/components/PagerNav.vue";
-import { listNotices, type NoticeSummary } from "@/api/notices";
+import { getNotice, listNotices, type NoticeSummary } from "@/api/notices";
 import type { Page } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
 
@@ -37,16 +38,42 @@ watch(
   },
   { immediate: true },
 );
+
+// 첫 쪽의 가장 새 공지는 크게 보여준다. 목록에는 본문이 없어 그 공지만 상세를 불러 앞부분을 덧붙인다.
+const lead = computed(() => (page.value === 1 ? result.value?.items[0] : undefined));
+const rest = computed(() => result.value?.items.slice(lead.value ? 1 : 0) ?? []);
+const excerpt = ref("");
+watch(
+  () => lead.value?.noticeId,
+  async (id, _, cleanup) => {
+    excerpt.value = "";
+    if (id === undefined) return;
+    const controller = new AbortController();
+    cleanup(() => controller.abort());
+    try {
+      const { content } = await getNotice(id, controller.signal);
+      if (!controller.signal.aborted) excerpt.value = content;
+    } catch {
+      // 앞부분을 못 불러오면 제목만 보여준다.
+    }
+  },
+  { immediate: true },
+);
+const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
 </script>
 
 <template>
-  <section class="wrap notices">
-    <div class="page-head">
-      <h1>향도 공지사항</h1>
-      <RouterLink v-if="auth.isAdmin" class="btn pri" :to="{ name: 'notice-new' }"
-        >공지 쓰기</RouterLink
-      >
-    </div>
+  <!-- 홈의 구역과 같은 짜임. 먹선 아래 왼쪽에 제목과 설명, 오른쪽에 가장 새 공지를 크게, 그 아래 나머지 목록 -->
+  <section class="section notices">
+    <header class="lede">
+      <h1>공지</h1>
+      <p>향도가 알리는 소식과 안내</p>
+      <RouterLink v-if="auth.isAdmin" class="btn" :to="{ name: 'notice-new' }"
+        >공지 쓰기
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" /></svg
+      ></RouterLink>
+    </header>
 
     <LoadState
       :loading="!result"
@@ -56,51 +83,134 @@ watch(
       :empty="result?.items.length === 0"
       @retry="retry++"
     >
-      <ul v-if="result?.items.length" class="card list">
-        <li v-for="notice in result.items" :key="notice.noticeId">
-          <RouterLink :to="{ name: 'notice-detail', params: { id: notice.noticeId } }">{{
-            notice.title
-          }}</RouterLink>
-          <span class="muted">{{ notice.createdAt.slice(0, 10) }}</span>
-        </li>
-      </ul>
-      <PagerNav
-        v-if="result"
-        class="pager"
-        :page="result.page"
-        :size="result.size"
-        :total-count="result.totalCount"
-      />
+      <div v-if="result?.items.length" class="body">
+        <RouterLink
+          v-if="lead"
+          class="lead"
+          :to="{ name: 'notice-detail', params: { id: lead.noticeId } }"
+        >
+          <span class="label">새 공지 · {{ day(lead.createdAt) }}</span>
+          <strong>{{ lead.title }}</strong>
+          <span v-if="excerpt" class="excerpt">{{ excerpt }}</span>
+          <span class="btn">읽기 <ArrowIcon /></span>
+        </RouterLink>
+        <ol v-if="rest.length" class="list">
+          <li v-for="notice in rest" :key="notice.noticeId">
+            <RouterLink :to="{ name: 'notice-detail', params: { id: notice.noticeId } }">
+              <span class="label">{{ day(notice.createdAt) }}</span>
+              <strong>{{ notice.title }}</strong>
+              <ArrowIcon />
+            </RouterLink>
+          </li>
+        </ol>
+        <PagerNav
+          class="pager"
+          :page="result.page"
+          :size="result.size"
+          :total-count="result.totalCount"
+        />
+      </div>
     </LoadState>
   </section>
 </template>
 
 <style scoped>
+/* 홈의 히어로처럼 먹선이 상단바 바로 아래에 붙는다 */
 .notices {
-  max-width: 880px;
-  padding-block: 32px 64px;
+  margin-block: 0 64px;
 }
-.list {
+h1 {
   margin: 0;
+}
+.body {
+  display: grid;
+}
+/* 가장 새 공지: 큰 명조 제목, 본문 앞 두 줄, 읽기 버튼. 아래는 먹선으로 닫는다 */
+.lead {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.lead strong {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+.excerpt {
+  display: -webkit-box;
+  max-width: 44em;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lead .btn {
+  margin-top: 6px;
+}
+/* 링크 전체가 눌리는 자리라, 어디를 가리켜도 읽기 버튼이 먹으로 찬다 */
+.lead:hover .btn {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.lead:hover .arrow {
+  transform: translate(1px, -1px);
+}
+/* 나머지 공지: 날짜, 명조 제목, 화살표. 줄 사이는 얇은 선 */
+.list {
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
-.list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--color-border);
-}
-.list li:last-child {
-  border-bottom: 0;
+.list li + li {
+  border-top: 1px solid var(--color-border);
 }
 .list a {
-  color: inherit;
+  display: grid;
+  grid-template-columns: 10ch minmax(0, 1fr) 16px;
+  align-items: baseline;
+  gap: 24px;
+  padding: 14px 0;
+  color: var(--color-text);
   text-decoration: none;
-  font-weight: 500;
+}
+.list strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+/* 화살표는 흐리다가 가리키면 먹색 */
+.list svg {
+  align-self: center;
+  color: var(--color-text-muted);
+  transition:
+    transform 0.3s var(--ease-out),
+    color 0.3s ease;
+}
+.list a:hover svg {
+  color: var(--color-text);
 }
 .pager {
-  margin-top: 16px;
+  margin-top: 28px;
+}
+/* 넓은 화면: 제목과 오른쪽 첫 글줄(새 공지 라벨)을 맞춘다 */
+@media (min-width: 1101px) {
+  .lede,
+  .body {
+    align-self: baseline;
+  }
+}
+@media (max-width: 800px) {
+  .list a {
+    gap: 12px;
+  }
 }
 </style>
