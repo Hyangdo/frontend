@@ -9,6 +9,7 @@ import BaseMap from "@/components/BaseMap.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
 import ArrowIcon from "@/components/ArrowIcon.vue";
 import { SIDO, readArea } from "@/constants/sido";
+import HomeAiAsk from "./HomeAiAsk.vue";
 
 const route = useRoute();
 
@@ -486,12 +487,17 @@ void loadStories();
         </li>
       </ol>
     </section>
+
+    <!-- 끝 구역: 한 문장을 채워 AI에게 길을 받는다 -->
+    <HomeAiAsk />
   </div>
 </template>
 
 <style scoped>
 .home {
-  padding-block: 32px 64px;
+  /* 홈은 구역 사이를 다른 화면보다 넉넉히 띄운다 */
+  --space-section: clamp(96px, 12.5vw, 250px);
+  padding-top: 32px;
 }
 /* 히어로가 있으면 위 여백 없이 상단바 바로 아래에서 한 화면을 채운다 */
 .home:has(> .showcase) {
