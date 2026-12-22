@@ -96,6 +96,6 @@ it("시·도 탭을 바꾸면 그 시·도의 인기 장소를 다시 불러온�
     { sort: "score", size: 3, sidoCode: "47" },
     expect.anything(),
   );
-  expect(listFreePosts).toHaveBeenCalledWith({ size: 3 });
+  expect(listFreePosts).toHaveBeenCalledWith({ size: 8 });
   w.unmount();
 });
