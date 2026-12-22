@@ -1,5 +1,6 @@
 import { http } from "./http";
 import type { NewCourse } from "./courses";
+import type { Category } from "./types";
 import type { SidoCode } from "@/constants/sido";
 
 export interface AiCourseRequest {
@@ -24,4 +25,16 @@ export interface AiCourseResponse {
 
 export async function recommendCourse(body: AiCourseRequest) {
   return (await http.post<AiCourseResponse>("/ai/course-recommendations", body)).data;
+}
+
+export interface PlacePostDraftRequest {
+  category: Category;
+  placeName: string;
+  /** 장소의 특징 몇 마디. 200자 이하. AI는 여기 적힌 것만으로 쓴다. */
+  hint: string;
+}
+
+/** 장소 추천 글의 제목과 소개 내용 초안 */
+export async function draftPlacePost(body: PlacePostDraftRequest) {
+  return (await http.post<{ title: string; content: string }>("/ai/place-post-drafts", body)).data;
 }

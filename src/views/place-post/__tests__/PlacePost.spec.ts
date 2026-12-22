@@ -7,6 +7,8 @@ import {
   getPlacePost,
   type PlacePostDetail,
 } from "@/api/placePosts";
+import { draftPlacePost } from "@/api/ai";
+import { listCourses } from "@/api/courses";
 import KakaoMap from "@/components/KakaoMap.vue";
 import router from "@/router";
 import { apiError, signIn } from "@/test/helpers";
@@ -21,6 +23,7 @@ vi.mock("@/api/placePosts", () => ({
   setPlacePostLike: vi.fn(),
 }));
 vi.mock("@/api/courses", () => ({ listCourses: vi.fn() }));
+vi.mock("@/api/ai", () => ({ draftPlacePost: vi.fn() }));
 
 const post: PlacePostDetail = {
   postId: 12,
@@ -129,5 +132,87 @@ describe("장소 추천 글 작성·수정", () => {
     await flushPromises();
 
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("place-post-detail"));
+  });
+});
+
+describe("이 장소가 담긴 길과 AI 초안", () => {
+  it("상세는 이 장소가 담긴 길을 인기순 3개까지 보여준다", async () => {
+    vi.mocked(listCourses).mockResolvedValue({
+      items: [
+        {
+          courseId: 7,
+          title: "구미 먹거리 길",
+          sidoCode: "47",
+          visibility: "PUBLIC",
+          hashtags: [],
+          items: [],
+          author: { memberId: 3, nickname: "금오산지기" },
+          likeCount: 2,
+          viewCount: 0,
+          score: 10,
+          createdAt: "2026-12-22T09:30:00",
+          updatedAt: "2026-12-22T09:30:00",
+        },
+      ],
+      page: 1,
+      size: 3,
+      totalCount: 1,
+    });
+    await router.push("/place-posts/12");
+    const w = mount(Detail, { global });
+    await flushPromises();
+
+    expect(listCourses).toHaveBeenCalledWith({ placePostId: 12, sort: "score", size: 3 });
+    expect(w.get(".related").text()).toContain("구미 먹거리 길");
+    expect(w.get(".related a").attributes("href")).toBe("/courses/7");
+  });
+
+  it("AI 초안은 분류, 이름, 특징을 보내고 제목과 소개 내용을 채운다", async () => {
+    signIn({ memberId: 1 });
+    vi.mocked(draftPlacePost).mockResolvedValue({
+      title: "든든한 아침 국밥",
+      content: "양이 많습니다.",
+    });
+    await router.push("/place-posts/new");
+    const w = mount(Form, { global });
+    const draftButton = () =>
+      w.findAll("button").find((b) => b.text() === "AI로 초안 쓰기")!.element as HTMLButtonElement;
+    await w.find("select[name=category]").setValue("FOOD");
+    await w.find("input[name=placeName]").setValue(" 역전 국밥 ");
+    expect(draftButton().disabled).toBe(true);
+    await w.find("input[name=hint]").setValue("아침 일찍 열고 양이 많다");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "AI로 초안 쓰기")!
+      .trigger("click");
+    await flushPromises();
+
+    expect(draftPlacePost).toHaveBeenCalledWith({
+      category: "FOOD",
+      placeName: "역전 국밥",
+      hint: "아침 일찍 열고 양이 많다",
+    });
+    expect((w.find("input[name=title]").element as HTMLInputElement).value).toBe(
+      "든든한 아침 국밥",
+    );
+    expect((w.find("textarea[name=content]").element as HTMLTextAreaElement).value).toBe(
+      "양이 많습니다.",
+    );
+    expect(w.text()).toContain("사실과 다른 내용이 없는지 확인");
+
+    // 실패하면 안내만 하고 쓰던 내용은 그대로 둔다.
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(draftPlacePost).mockRejectedValue(
+      apiError(503, "AI_UNAVAILABLE", "AI를 쓸 수 없습니다."),
+    );
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "AI로 초안 쓰기")!
+      .trigger("click");
+    await flushPromises();
+    expect(w.text()).toContain("AI를 쓸 수 없습니다.");
+    expect((w.find("input[name=title]").element as HTMLInputElement).value).toBe(
+      "든든한 아침 국밥",
+    );
   });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
 import { toApiError } from "@/api/http";
@@ -13,6 +13,7 @@ import {
 import { CATEGORY_LABELS } from "@/api/types";
 import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
+import EntryCard from "@/components/EntryCard.vue";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
@@ -40,6 +41,22 @@ const {
     cart.value = false;
   },
 });
+
+// 이 장소가 담긴 길. 인기순 3개까지 보여주고, 없거나 못 불러오면 숨긴다.
+const relatedCourses = ref<CourseSummary[]>([]);
+watch(
+  () => post.value?.postId,
+  async (postId) => {
+    relatedCourses.value = [];
+    if (postId === undefined) return;
+    try {
+      const page = await listCourses({ placePostId: postId, sort: "score", size: 3 });
+      if (post.value?.postId === postId) relatedCourses.value = page.items;
+    } catch {
+      // 덧붙이는 정보라 실패해도 글은 그대로 보여준다.
+    }
+  },
+);
 
 const owner = computed(
   () => auth.isLoggedIn && post.value?.author.memberId === auth.member?.memberId,
@@ -173,6 +190,20 @@ async function openCart() {
         <KakaoMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
 
+      <section v-if="relatedCourses.length" class="related" aria-label="이 장소가 담긴 길">
+        <h2>이 장소가 담긴 길</h2>
+        <EntryCard
+          v-for="course in relatedCourses"
+          :key="course.courseId"
+          :to="{ name: 'course-detail', params: { id: course.courseId } }"
+          :title="course.title"
+          :chips="[SIDO[course.sidoCode]]"
+          :lines="[
+            `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${course.author.nickname}`,
+          ]"
+        />
+      </section>
+
       <CommentSection target="place-posts" :id="post.postId" />
     </template>
   </article>
@@ -218,6 +249,14 @@ h1 {
 [aria-pressed="true"] {
   background: var(--indbg);
   color: white;
+}
+.related {
+  display: grid;
+  gap: 10px;
+  margin-top: 32px;
+}
+.related h2 {
+  margin: 0;
 }
 .place-head {
   justify-content: space-between;

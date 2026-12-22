@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { draftPlacePost } from "@/api/ai";
 import { fieldErrorMap, toApiError } from "@/api/http";
 import { useResource } from "@/composables/useResource";
 import {
@@ -58,6 +59,47 @@ function select(next: Point) {
   point.value = { lat: next.lat, lng: next.lng };
   delete fieldErrors.value.lat;
   delete fieldErrors.value.lng;
+}
+
+// AI 초안: 분류, 장소 이름, 특징 몇 마디로 제목과 소개 내용을 채운다.
+const hint = ref("");
+const drafting = ref(false);
+const draftError = ref("");
+const drafted = ref(false);
+const canDraft = computed(
+  () =>
+    !drafting.value &&
+    category.value !== "" &&
+    placeName.value.trim() !== "" &&
+    hint.value.trim() !== "",
+);
+
+async function draft() {
+  if (!canDraft.value || !category.value) return;
+  drafting.value = true;
+  draftError.value = "";
+  try {
+    const result = await draftPlacePost({
+      category: category.value,
+      placeName: placeName.value.trim(),
+      hint: hint.value.trim(),
+    });
+    const written = title.value.trim() !== "" || content.value.trim() !== "";
+    if (
+      written &&
+      !window.confirm("AI 초안으로 제목과 소개 내용을 바꿀까요? 지금 쓴 내용은 사라집니다.")
+    )
+      return;
+    title.value = result.title;
+    content.value = result.content;
+    drafted.value = true;
+  } catch (e) {
+    draftError.value =
+      toApiError(e)?.message ??
+      "AI 초안을 받지 못했습니다. 잠시 후 다시 시도하거나 직접 써 주세요.";
+  } finally {
+    drafting.value = false;
+  }
 }
 
 /** 검색에서 고른 장소로 위치를 정한다. 장소 이름은 비어 있을 때만 채운다. */
@@ -170,6 +212,33 @@ async function submit() {
       </label>
       <p v-if="fieldErrors.placeName" class="error">{{ fieldErrors.placeName }}</p>
 
+      <div class="card ai-draft">
+        <label>
+          AI 초안 받기 <span class="muted">(선택)</span>
+          <input
+            v-model="hint"
+            name="hint"
+            maxlength="200"
+            :placeholder="`${placeLabel}의 특징을 몇 마디 적어 주세요. 예) 역에서 3분, 아침 일찍 열고 양이 많다`"
+            :disabled="drafting"
+            @keydown.enter.prevent="!$event.isComposing && draft()"
+          />
+        </label>
+        <div class="row">
+          <span class="muted">
+            {{
+              drafting
+                ? "초안을 쓰고 있어요…"
+                : drafted
+                  ? "초안을 채웠습니다. 사실과 다른 내용이 없는지 확인하고 고쳐 주세요."
+                  : "분류와 이름, 특징으로 제목과 소개 내용을 채워 드려요."
+            }}
+          </span>
+          <button type="button" :disabled="!canDraft" @click="draft">AI로 초안 쓰기</button>
+        </div>
+        <p v-if="draftError" class="error" role="alert">{{ draftError }}</p>
+      </div>
+
       <PlaceSearch @pick="pickPlace" />
       <p class="muted">
         검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
@@ -202,6 +271,13 @@ async function submit() {
 .form {
   display: grid;
   gap: 12px;
+}
+.ai-draft {
+  display: grid;
+  gap: 8px;
+}
+.ai-draft .row {
+  justify-content: space-between;
 }
 .pair {
   display: grid;

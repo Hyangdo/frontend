@@ -41,6 +41,8 @@ export interface CourseQuery extends PageQuery {
   mine?: boolean;
   /** true면 내가 좋아요한 길만 */
   liked?: boolean;
+  /** 그 장소 추천 글의 장소가 든 길만 */
+  placePostId?: number;
 }
 
 export async function listCourses(params: CourseQuery = {}, signal?: AbortSignal) {
