@@ -36,9 +36,8 @@ async function remove() {
 </script>
 
 <template>
-  <article class="wrap detail">
-    <RouterLink :to="{ name: 'notice-list' }">← 공지 목록</RouterLink>
-
+  <!-- 먹선 아래 종이 한 장. 홈 사진 더미의 종이를 깔고 그 위에 공지를 적는다 -->
+  <article class="detail">
     <div v-if="notFound" class="state">
       <h1>찾을 수 없는 공지</h1>
       <p class="muted">지워졌거나 없는 공지입니다.</p>
@@ -50,45 +49,90 @@ async function remove() {
         <button type="button" @click="reload()">다시 시도</button>
       </template>
     </div>
-
-    <template v-else>
-      <header>
-        <h1>{{ notice.title }}</h1>
-        <div class="row">
-          <span class="muted">{{ notice.createdAt.slice(0, 10) }}</span>
-          <div v-if="auth.isAdmin" class="row actions">
-            <RouterLink class="btn" :to="{ name: 'notice-edit', params: { id: notice.noticeId } }"
-              >수정</RouterLink
-            >
-            <button type="button" class="danger" :disabled="busy" @click="remove">삭제</button>
-          </div>
-        </div>
-        <p v-if="error" role="alert">{{ error }}</p>
-      </header>
+    <div v-else class="sheet">
+      <span class="label">공지</span>
+      <h1>{{ notice.title }}</h1>
       <p class="content">{{ notice.content }}</p>
-    </template>
+      <p class="sign">
+        <span class="label">{{ notice.createdAt.slice(0, 10).replaceAll("-", ".") }}</span>
+        향도 드림
+      </p>
+    </div>
+
+    <div class="row actions">
+      <RouterLink class="btn" :to="{ name: 'notice-list' }">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+        공지 목록</RouterLink
+      >
+      <template v-if="notice && auth.isAdmin">
+        <RouterLink class="btn" :to="{ name: 'notice-edit', params: { id: notice.noticeId } }"
+          >수정</RouterLink
+        >
+        <button type="button" class="danger" :disabled="busy" @click="remove">삭제</button>
+      </template>
+    </div>
+    <p v-if="notice && error" role="alert">{{ error }}</p>
   </article>
 </template>
 
 <style scoped>
+/* 다른 화면의 구역처럼 상단바 바로 아래 먹선에서 시작한다 */
 .detail {
-  max-width: 880px;
-  padding-block: 32px 64px;
-  overflow-wrap: anywhere;
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  margin: 0 16px 64px;
+  padding-top: 56px;
+  border-top: 1px solid var(--color-rule);
 }
 .state {
-  padding-block: 32px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
 }
-header {
-  margin-block: 24px;
+/* 종이: 사진 더미와 같은 결과 그림자. 손으로 붙인 듯 살짝 기울인다 */
+.sheet {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 42rem);
+  padding: clamp(28px, 5vw, 64px);
+  background: var(--grain), var(--color-surface);
+  box-shadow:
+    0 1px 2px rgb(28 28 30 / 18%),
+    0 16px 30px rgb(28 28 30 / 14%);
+  transform: rotate(-0.6deg);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 h1 {
-  margin-block: 12px;
+  margin: 0;
 }
-.actions {
-  margin-left: auto;
+.sheet h1 {
+  font-size: var(--text-2xl);
 }
 .content {
+  padding-top: 18px;
+  border-top: 1px solid var(--color-rule);
+  line-height: 1.85;
   white-space: pre-wrap;
+}
+/* 맺음: 왼쪽에 게시일, 오른쪽에 보낸 이 */
+.sign {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 28px;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+p {
+  margin: 0;
+}
+.actions {
+  justify-content: center;
+}
+/* 앞에 아이콘이 붙은 버튼은 앞쪽 여백을 줄인다 */
+.actions .btn:has(> .icon:first-child) {
+  padding-left: 12px;
 }
 </style>
