@@ -56,7 +56,7 @@ function to(region?: string, sido?: string) {
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(20px, 3vw, 44px);
+  gap: 4px clamp(20px, 3vw, 44px);
 }
 .sub {
   gap: 4px 20px;
