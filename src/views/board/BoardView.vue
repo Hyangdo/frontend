@@ -6,7 +6,11 @@ import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
 import { toApiError } from "@/api/http";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
 import { CATEGORY_LABELS, type Category, type Page } from "@/api/types";
+import EntryCard from "@/components/EntryCard.vue";
+import LoadState from "@/components/LoadState.vue";
+import PagerNav from "@/components/PagerNav.vue";
 import SidoTabs from "@/components/SidoTabs.vue";
+import TabNav from "@/components/TabNav.vue";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
 type Tab = "course" | "place" | "free";
@@ -82,35 +86,32 @@ watch(
   },
   { immediate: true },
 );
+
+const tabItems = computed(() =>
+  TABS.map((t) => ({
+    key: t.tab,
+    label: t.label,
+    to: { path: route.path, query: { tab: t.tab, sido: route.query.sido } },
+    active: t.tab === tab.value,
+  })),
+);
+const categoryItems = computed(() => [
+  { key: "", label: "전체", to: withQuery({ category: undefined }), active: !category.value },
+  ...Object.entries(CATEGORY_LABELS).map(([code, label]) => ({
+    key: code,
+    label,
+    to: withQuery({ category: code }),
+    active: category.value === code,
+  })),
+]);
+const tags = (hashtags: string[]) => hashtags.map((t) => "#" + t).join(" ");
+const day = (dateTime: string) => dateTime.slice(0, 10);
 </script>
 
 <template>
   <section class="wrap board">
-    <nav class="row tabs" aria-label="게시판 선택">
-      <RouterLink
-        v-for="t in TABS"
-        :key="t.tab"
-        :to="{ path: route.path, query: { tab: t.tab, sido: route.query.sido } }"
-        :aria-current="t.tab === tab ? 'page' : undefined"
-        >{{ t.label }}</RouterLink
-      >
-    </nav>
-
-    <nav v-if="tab === 'place'" class="row filters" aria-label="분류 선택">
-      <RouterLink
-        :to="withQuery({ category: undefined })"
-        :aria-current="!category ? 'true' : undefined"
-        >전체</RouterLink
-      >
-      <RouterLink
-        v-for="(label, code) in CATEGORY_LABELS"
-        :key="code"
-        :to="withQuery({ category: code })"
-        :aria-current="category === code ? 'true' : undefined"
-        >{{ label }}</RouterLink
-      >
-    </nav>
-
+    <TabNav label="게시판 선택" :items="tabItems" />
+    <TabNav v-if="tab === 'place'" label="분류 선택" kind="filter" :items="categoryItems" />
     <SidoTabs />
 
     <form class="row search" @submit.prevent="search">
@@ -124,87 +125,57 @@ watch(
       <RouterLink class="btn pri" :to="{ name: current.write }">글쓰기</RouterLink>
     </form>
 
-    <div v-if="error">
-      <p role="alert">{{ error }}</p>
-      <button type="button" @click="retry++">다시 시도</button>
-    </div>
-    <p v-else-if="!result" role="status">목록을 불러오는 중…</p>
-    <template v-else>
-      <p v-if="result.page.items.length === 0" class="muted">표시할 글이 없습니다.</p>
-
-      <template v-if="result.tab === 'course'">
-        <RouterLink
-          v-for="course in result.page.items"
-          :key="course.courseId"
-          class="card entry"
-          :to="{ name: 'course-detail', params: { id: course.courseId } }"
-        >
-          <span class="row">
-            <span class="chip">{{ SIDO[course.sidoCode] }}</span>
-            <strong>{{ course.title }}</strong>
-          </span>
-          <span v-if="course.hashtags.length" class="muted">
-            {{ course.hashtags.map((t) => "#" + t).join(" ") }}
-          </span>
-          <span class="muted"
-            >장소 {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }} ·
-            {{ course.author.nickname }} · {{ course.createdAt.slice(0, 10) }}</span
-          >
-        </RouterLink>
+    <LoadState
+      :loading="!result"
+      :error="error"
+      loading-text="목록을 불러오는 중…"
+      empty-text="표시할 글이 없습니다."
+      :empty="result?.page.items.length === 0"
+      @retry="retry++"
+    >
+      <template v-if="result">
+        <template v-if="result.tab === 'course'">
+          <EntryCard
+            v-for="course in result.page.items"
+            :key="course.courseId"
+            :to="{ name: 'course-detail', params: { id: course.courseId } }"
+            :title="course.title"
+            :chips="[SIDO[course.sidoCode]]"
+            :lines="[
+              tags(course.hashtags),
+              `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${course.author.nickname} · ${day(course.createdAt)}`,
+            ]"
+          />
+        </template>
+        <template v-else-if="result.tab === 'place'">
+          <EntryCard
+            v-for="post in result.page.items"
+            :key="post.postId"
+            :to="{ name: 'place-post-detail', params: { id: post.postId } }"
+            :title="post.title"
+            :chips="[CATEGORY_LABELS[post.category], SIDO[post.sidoCode]]"
+            :lines="[
+              `${post.placeName} · 좋아요 ${post.likeCount} · ${post.author.nickname} · ${day(post.createdAt)}`,
+            ]"
+          />
+        </template>
+        <template v-else>
+          <EntryCard
+            v-for="post in result.page.items"
+            :key="post.freePostId"
+            :to="{ name: 'free-post-detail', params: { id: post.freePostId } }"
+            :title="post.title"
+            :chips="[SIDO[post.sidoCode]]"
+            :lines="[`${post.author.nickname} · ${day(post.createdAt)}`]"
+          />
+        </template>
+        <PagerNav
+          :page="result.page.page"
+          :size="result.page.size"
+          :total-count="result.page.totalCount"
+        />
       </template>
-
-      <template v-else-if="result.tab === 'place'">
-        <RouterLink
-          v-for="post in result.page.items"
-          :key="post.postId"
-          class="card entry"
-          :to="{ name: 'place-post-detail', params: { id: post.postId } }"
-        >
-          <span class="row">
-            <span class="chip">{{ CATEGORY_LABELS[post.category] }}</span>
-            <span class="chip">{{ SIDO[post.sidoCode] }}</span>
-            <strong>{{ post.title }}</strong>
-          </span>
-          <span class="muted"
-            >{{ post.placeName }} · 좋아요 {{ post.likeCount }} · {{ post.author.nickname }} ·
-            {{ post.createdAt.slice(0, 10) }}</span
-          >
-        </RouterLink>
-      </template>
-
-      <template v-else>
-        <RouterLink
-          v-for="post in result.page.items"
-          :key="post.freePostId"
-          class="card entry"
-          :to="{ name: 'free-post-detail', params: { id: post.freePostId } }"
-        >
-          <span class="row">
-            <span class="chip">{{ SIDO[post.sidoCode] }}</span>
-            <strong>{{ post.title }}</strong>
-          </span>
-          <span class="muted">{{ post.author.nickname }} · {{ post.createdAt.slice(0, 10) }}</span>
-        </RouterLink>
-      </template>
-
-      <nav
-        v-if="result.page.page > 1 || result.page.page * result.page.size < result.page.totalCount"
-        class="row pager"
-        aria-label="페이지"
-      >
-        <RouterLink
-          v-if="result.page.page > 1"
-          :to="{ path: route.path, query: { ...route.query, page: result.page.page - 1 } }"
-          >← 이전</RouterLink
-        >
-        <span>{{ result.page.page }}쪽</span>
-        <RouterLink
-          v-if="result.page.page * result.page.size < result.page.totalCount"
-          :to="{ path: route.path, query: { ...route.query, page: result.page.page + 1 } }"
-          >다음 →</RouterLink
-        >
-      </nav>
-    </template>
+    </LoadState>
   </section>
 </template>
 
@@ -214,48 +185,11 @@ watch(
   gap: 16px;
   padding-block: 32px 64px;
 }
-.tabs a,
-.filters a {
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-  text-decoration: none;
-}
-.tabs a {
-  font-weight: 700;
-}
-.tabs a[aria-current],
-.filters a[aria-current] {
-  background: var(--indbg);
-  border-color: var(--indbg);
-  color: white;
-}
 .search input {
   flex: 1;
   min-width: 160px;
 }
 .search .btn {
   margin-left: auto;
-}
-.entry {
-  display: grid;
-  gap: 6px;
-  color: var(--ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.entry:hover {
-  border-color: var(--ind);
-}
-strong {
-  font-size: 19px;
-}
-.pager {
-  justify-content: center;
-}
-[role="alert"] {
-  color: var(--acc);
 }
 </style>

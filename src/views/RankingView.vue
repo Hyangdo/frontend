@@ -4,7 +4,9 @@ import { RouterLink, useRoute } from "vue-router";
 import { listCourses } from "@/api/courses";
 import { toApiError } from "@/api/http";
 import { listPlacePosts } from "@/api/placePosts";
+import LoadState from "@/components/LoadState.vue";
 import SidoTabs from "@/components/SidoTabs.vue";
+import TabNav from "@/components/TabNav.vue";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
 /** 표 한 행. 길과 장소 추천 글을 같은 모양으로 맞춘다. */
@@ -25,6 +27,14 @@ const SIZE = 20;
 
 const route = useRoute();
 const tab = computed(() => (route.query.tab === "place" ? "place" : "course"));
+const tabItems = computed(() =>
+  TABS.map((t) => ({
+    key: t.tab,
+    label: t.label,
+    to: { path: route.path, query: { tab: t.tab, sido: route.query.sido } },
+    active: t.tab === tab.value,
+  })),
+);
 
 const rows = ref<Row[]>();
 const error = ref("");
@@ -82,46 +92,40 @@ watch(
   <section class="wrap ranking">
     <h1>랭킹</h1>
 
-    <nav class="row tabs" aria-label="랭킹 선택">
-      <RouterLink
-        v-for="t in TABS"
-        :key="t.tab"
-        :to="{ path: route.path, query: { tab: t.tab, sido: route.query.sido } }"
-        :aria-current="t.tab === tab ? 'page' : undefined"
-        >{{ t.label }}</RouterLink
-      >
-    </nav>
-
+    <TabNav label="랭킹 선택" :items="tabItems" />
     <SidoTabs />
 
-    <div v-if="error">
-      <p role="alert">{{ error }}</p>
-      <button type="button" @click="retry++">다시 시도</button>
-    </div>
-    <p v-else-if="!rows" role="status">순위를 불러오는 중…</p>
-    <p v-else-if="rows.length === 0" class="muted">아직 순위에 오른 글이 없습니다.</p>
-    <table v-else class="card">
-      <thead>
-        <tr>
-          <th scope="col">순위</th>
-          <th scope="col">제목</th>
-          <th scope="col" class="desc">간단한 설명</th>
-          <th scope="col">점수</th>
-          <th scope="col">작성자</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(row, index) in rows" :key="row.key">
-          <td class="rank">{{ index + 1 }}</td>
-          <td>
-            <RouterLink :to="row.to">{{ row.title }}</RouterLink>
-          </td>
-          <td class="desc muted">{{ row.description }}</td>
-          <td>{{ row.score }}</td>
-          <td>{{ row.author }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <LoadState
+      :loading="!rows"
+      :error="error"
+      loading-text="순위를 불러오는 중…"
+      empty-text="아직 순위에 오른 글이 없습니다."
+      :empty="rows?.length === 0"
+      @retry="retry++"
+    >
+      <table v-if="rows?.length" class="card">
+        <thead>
+          <tr>
+            <th scope="col">순위</th>
+            <th scope="col">제목</th>
+            <th scope="col" class="desc">간단한 설명</th>
+            <th scope="col">점수</th>
+            <th scope="col">작성자</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, index) in rows" :key="row.key">
+            <td class="rank">{{ index + 1 }}</td>
+            <td>
+              <RouterLink :to="row.to">{{ row.title }}</RouterLink>
+            </td>
+            <td class="desc muted">{{ row.description }}</td>
+            <td>{{ row.score }}</td>
+            <td>{{ row.author }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </LoadState>
   </section>
 </template>
 
@@ -133,20 +137,6 @@ watch(
 }
 h1 {
   margin: 0;
-}
-.tabs a {
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: none;
-}
-.tabs a[aria-current] {
-  background: var(--indbg);
-  border-color: var(--indbg);
-  color: white;
 }
 table {
   width: 100%;
@@ -181,9 +171,6 @@ td a {
 }
 td a:hover {
   text-decoration: underline;
-}
-[role="alert"] {
-  color: var(--acc);
 }
 @media (max-width: 700px) {
   .desc {
