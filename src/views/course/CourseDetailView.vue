@@ -343,36 +343,6 @@ p {
   color: var(--color-text-secondary);
   white-space: normal;
 }
-/* 큰 숫자: 위아래 얇은 선 사이에 명조 숫자와 고정폭 단위. 칸 사이는 세로 선 */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 0;
-  width: 100%;
-  margin: 10px 0 6px;
-  padding: 14px 0;
-  border-block: 1px solid var(--color-border);
-  list-style: none;
-}
-.stats li {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding-inline: 16px;
-  border-left: 1px solid var(--color-border);
-}
-.stats li:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.stats b {
-  font-family: var(--font-display);
-  font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
 /* 지도와 거리 보기 */
 .stage {
   display: grid;

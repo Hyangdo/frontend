@@ -35,7 +35,8 @@ function pick(place: PlaceResult) {
 
 <template>
   <div class="place-search">
-    <div class="row">
+    <!-- 게시판 검색칸과 같은 말투: 틀 없이 먹선 밑줄 하나 -->
+    <div class="bar">
       <input
         v-model="keyword"
         type="search"
@@ -44,7 +45,12 @@ function pick(place: PlaceResult) {
         :disabled="disabled"
         @keydown.enter.prevent="!$event.isComposing && search()"
       />
-      <button type="button" :disabled="disabled || loading || !keyword.trim()" @click="search">
+      <button
+        type="button"
+        class="quiet"
+        :disabled="disabled || loading || !keyword.trim()"
+        @click="search"
+      >
         {{ loading ? "찾는 중…" : "검색" }}
       </button>
     </div>
@@ -54,7 +60,7 @@ function pick(place: PlaceResult) {
       <li v-for="place in results" :key="place.name + place.lat + place.lng">
         <button type="button" @click="pick(place)">
           <strong>{{ place.name }}</strong>
-          <span class="muted">{{ place.address }}</span>
+          <span class="label">{{ place.address }}</span>
         </button>
       </li>
     </ul>
@@ -66,21 +72,44 @@ function pick(place: PlaceResult) {
   display: grid;
   gap: 8px;
 }
-.row {
-  flex-wrap: nowrap;
+.bar {
+  display: flex;
+  border-bottom: 1px solid var(--color-rule);
 }
 input {
   flex: 1;
+  /* 밑줄까지 더해 옆의 버튼과 같은 40px */
+  height: 39px;
+  min-height: 0;
+  padding-block: 0;
+  padding-left: 0;
+  border: 0;
+  background: none;
+}
+.bar button {
+  flex: none;
+}
+/* 네모난 초점 테두리 대신 밑줄을 황토색으로 굵게 */
+.bar input:focus-visible {
+  outline: none;
+}
+.bar:focus-within {
+  border-bottom-color: var(--color-focus-ring);
+  box-shadow: 0 1px 0 var(--color-focus-ring);
 }
 p {
   margin: 0;
 }
+/* 검색 결과: 얇은 선으로 나눈 줄. 누르면 그 장소를 고른다 */
 ul {
-  display: grid;
-  gap: 4px;
+  max-height: 240px;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
+}
+li + li {
+  border-top: 1px solid var(--color-border);
 }
 li button {
   display: grid;
@@ -89,11 +118,16 @@ li button {
   gap: 2px;
   width: 100%;
   height: auto;
-  padding: 8px 12px;
+  padding: 10px 8px;
+  border: 0;
+  font: inherit;
+  letter-spacing: 0;
   text-align: left;
 }
-li button:hover {
-  border-color: var(--color-selected-border);
+li .label {
+  color: inherit;
+  opacity: 0.7;
+  white-space: normal;
 }
 [role="alert"] {
   color: var(--color-danger);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { draftPlacePost } from "@/api/ai";
 import { fieldErrorMap, toApiError } from "@/api/http";
 import { useResource } from "@/composables/useResource";
@@ -166,139 +166,242 @@ async function submit() {
 </script>
 
 <template>
-  <section class="wrap place-form">
-    <h1>{{ editId === null ? "장소 추천 글 쓰기" : "장소 추천 글 수정" }}</h1>
+  <!-- 읽는 화면(장소 추천 글 상세)과 같은 짜임. 왼쪽 칸에 분류·이름·제목·소개, 오른쪽 두 칸에 위치를 정하는 지도 -->
+  <div class="place-form">
+    <div v-if="loading || loadError" class="state">
+      <p v-if="loading" role="status">글을 불러오는 중…</p>
+      <p v-else role="alert">{{ loadError }}</p>
+    </div>
 
-    <p v-if="loading" role="status">글을 불러오는 중…</p>
-    <p v-else-if="loadError" role="alert">{{ loadError }}</p>
+    <form v-else class="section" @submit.prevent="submit">
+      <div class="lede">
+        <div class="crumbs">
+          <button type="button" class="back" @click="router.back()">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m14 6-6 6 6 6" />
+            </svg>
+            <span class="sr-only">뒤로</span>
+          </button>
+          <RouterLink class="label" :to="{ name: 'board', query: { tab: 'place' } }"
+            >장소 추천</RouterLink
+          >
+          <h1 class="label">· {{ editId === null ? "글쓰기" : "글 수정" }}</h1>
+        </div>
 
-    <form v-else class="card form" @submit.prevent="submit">
-      <div class="pair">
-        <label>
-          시·도
-          <select v-model="sido" name="sidoCode" required @change="onSidoChange">
-            <option value="" disabled>시·도 선택</option>
-            <option v-for="code in SIDO_ORDER" :key="code" :value="code">{{ SIDO[code] }}</option>
-          </select>
-        </label>
-        <label>
-          분류
-          <select v-model="category" name="category" required>
+        <!-- 무엇을, 어디에서: 분류와 시·도 -->
+        <div class="picks">
+          <select v-model="category" class="pick" name="category" aria-label="분류" required>
             <option value="" disabled>분류 선택</option>
             <option v-for="(name, code) in CATEGORY_LABELS" :key="code" :value="code">
               {{ name }}
             </option>
           </select>
-        </label>
-      </div>
-      <p v-if="fieldErrors.sidoCode" class="error">{{ fieldErrors.sidoCode }}</p>
-      <p v-if="fieldErrors.category" class="error">{{ fieldErrors.category }}</p>
+          <select
+            v-model="sido"
+            class="pick"
+            name="sidoCode"
+            aria-label="시·도"
+            required
+            @change="onSidoChange"
+          >
+            <option value="" disabled>시·도 선택</option>
+            <option v-for="code in SIDO_ORDER" :key="code" :value="code">{{ SIDO[code] }}</option>
+          </select>
+        </div>
+        <p v-if="fieldErrors.sidoCode" class="error">{{ fieldErrors.sidoCode }}</p>
+        <p v-if="fieldErrors.category" class="error">{{ fieldErrors.category }}</p>
 
-      <label>
-        {{ placeLabel }} 이름
-        <input v-model="placeName" name="placeName" required />
-      </label>
-      <p v-if="fieldErrors.placeName" class="error">{{ fieldErrors.placeName }}</p>
-
-      <PlaceSearch @pick="pickPlace" />
-      <p class="muted">
-        검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요.
-        <template v-if="point"
-          >(위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }})</template
-        >
-      </p>
-      <BaseMap :center="center" :points="[]" :selection="point" @select="select" />
-      <p v-if="fieldErrors.lat || fieldErrors.lng" class="error">
-        {{ fieldErrors.lat || fieldErrors.lng }}
-      </p>
-
-      <div class="card ai-draft">
-        <label>
-          AI 초안 받기 <span class="muted">(선택)</span>
+        <label class="field">
+          <span class="label">{{ placeLabel }} 이름</span>
           <input
-            v-model="hint"
-            name="hint"
-            maxlength="200"
-            :placeholder="`${placeLabel}의 특징을 몇 마디 적어 주세요. 예) 역에서 3분, 아침 일찍 열고 양이 많다`"
-            :disabled="drafting"
-            @keydown.enter.prevent="!$event.isComposing && draft()"
+            v-model="placeName"
+            class="pen mid"
+            name="placeName"
+            :placeholder="`${placeLabel} 이름`"
+            required
           />
         </label>
-        <div class="row">
-          <span class="muted">
-            {{
-              drafting
-                ? "초안을 쓰고 있어요…"
-                : drafted
-                  ? "초안을 채웠습니다. 사실과 다른 내용이 없는지 확인하고 고쳐 주세요."
-                  : "분류와 이름, 특징으로 제목과 소개 내용을 채워 드려요."
-            }}
-          </span>
-          <button type="button" :disabled="!canDraft" @click="draft">AI로 초안 쓰기</button>
-        </div>
-        <p v-if="draftError" class="error" role="alert">{{ draftError }}</p>
+        <p v-if="fieldErrors.placeName" class="error">{{ fieldErrors.placeName }}</p>
       </div>
 
-      <label>
-        제목
-        <input v-model="title" name="title" maxlength="100" required />
-      </label>
-      <p v-if="fieldErrors.title" class="error">{{ fieldErrors.title }}</p>
+      <!-- 위치 정하기: 검색하거나 지도를 누른다. 넓은 화면에서는 글을 쓰는 동안 따라 붙는다 -->
+      <div class="stage">
+        <PlaceSearch @pick="pickPlace" />
+        <div class="map">
+          <BaseMap :center="center" :points="[]" :selection="point" @select="select" />
+        </div>
+        <p class="label hint">
+          검색하거나 지도를 눌러 {{ placeLabel }} 위치를 정해 주세요<template v-if="point">
+            · 위도 {{ point.lat.toFixed(5) }}, 경도 {{ point.lng.toFixed(5) }}</template
+          >
+        </p>
+        <p v-if="fieldErrors.lat || fieldErrors.lng" class="error">
+          {{ fieldErrors.lat || fieldErrors.lng }}
+        </p>
+      </div>
 
-      <label>
-        소개 내용
-        <textarea v-model="content" name="content" rows="8" required></textarea>
-      </label>
-      <p v-if="fieldErrors.content" class="error">{{ fieldErrors.content }}</p>
+      <div class="text">
+        <!-- AI 초안: 특징 몇 마디로 제목과 소개를 채운다 -->
+        <div class="ai-draft">
+          <label class="field">
+            <span class="label">AI 초안 받기 · 선택</span>
+            <input
+              v-model="hint"
+              class="pen"
+              name="hint"
+              maxlength="200"
+              :placeholder="`${placeLabel}의 특징 몇 마디. 예) 역에서 3분, 아침 일찍 열고 양이 많다`"
+              :disabled="drafting"
+              @keydown.enter.prevent="!$event.isComposing && draft()"
+            />
+          </label>
+          <div class="row">
+            <span class="muted">
+              {{
+                drafting
+                  ? "초안을 쓰고 있어요…"
+                  : drafted
+                    ? "초안을 채웠습니다. 사실과 다른 내용이 없는지 확인하고 고쳐 주세요."
+                    : "분류와 이름, 특징으로 제목과 소개 내용을 채워 드려요."
+              }}
+            </span>
+            <button type="button" :disabled="!canDraft" @click="draft">AI로 초안 쓰기</button>
+          </div>
+          <p v-if="draftError" class="error" role="alert">{{ draftError }}</p>
+        </div>
 
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <input
+          v-model="title"
+          class="pen big"
+          name="title"
+          maxlength="100"
+          aria-label="제목"
+          placeholder="제목"
+          required
+        />
+        <p v-if="fieldErrors.title" class="error">{{ fieldErrors.title }}</p>
 
-      <div class="row end">
-        <button type="button" class="quiet" @click="router.back()">취소</button>
-        <button type="submit" class="pri" :disabled="!canSubmit">
-          {{ editId === null ? "등록" : "저장" }}
-        </button>
+        <textarea
+          v-model="content"
+          class="pen"
+          name="content"
+          rows="8"
+          aria-label="소개 내용"
+          placeholder="소개 내용. 언제 가면 좋은지, 무엇이 좋았는지 적어 주세요."
+          required
+        ></textarea>
+        <p v-if="fieldErrors.content" class="error">{{ fieldErrors.content }}</p>
+
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+        <div class="row end">
+          <button type="button" class="quiet" @click="router.back()">취소</button>
+          <button type="submit" class="main" :disabled="!canSubmit">
+            {{ editId === null ? "등록" : "저장" }}
+          </button>
+        </div>
       </div>
     </form>
-  </section>
+  </div>
 </template>
 
 <style scoped>
 .place-form {
-  max-width: 880px;
-  padding-block: 32px 64px;
+  padding-bottom: 64px;
 }
-.form {
+.state {
+  margin: 0 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-rule);
+}
+/* 화면 이름은 첫 줄의 라벨로 적는다 */
+h1,
+p {
+  margin: 0;
+}
+.lede {
+  gap: 14px;
+}
+.lede > * {
+  width: 100%;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.field {
   display: grid;
-  gap: 12px;
+  gap: 2px;
 }
+.field > .label {
+  color: var(--color-text-muted);
+}
+
+/* 지도 */
+.stage {
+  display: grid;
+  gap: 10px;
+  --map-height: clamp(300px, 50vh, 620px);
+}
+.map {
+  position: relative;
+}
+/* 다른 지도처럼 빛바랜 색에 종이 결 */
+.map :deep(canvas) {
+  filter: sepia(0.16) saturate(0.88) contrast(0.96);
+}
+.map::after {
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  content: "";
+  pointer-events: none;
+}
+.hint {
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+/* 제목과 소개 */
+.text {
+  display: grid;
+  gap: 14px;
+}
+/* AI 초안: 위아래 얇은 선 사이에 */
 .ai-draft {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 0;
+  border-block: 1px solid var(--color-border);
 }
 .ai-draft .row {
   justify-content: space-between;
 }
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-label {
-  display: grid;
-  gap: 4px;
-  font-weight: 500;
-}
-textarea {
-  resize: vertical;
-}
-p {
-  margin: 0;
-}
-[role="alert"] {
-  font-size: var(--text-sm);
+.ai-draft .muted {
+  flex: 1;
+  min-width: 12em;
 }
 .end {
   justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* 넓은 화면: 왼쪽 칸에 글, 오른쪽 두 칸에 지도. 지도는 글을 쓰는 동안 상단바 아래에 붙는다 */
+@media (min-width: 1101px) {
+  form {
+    grid-template-rows: auto 1fr;
+  }
+  form > .text {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  form > .stage {
+    position: sticky;
+    top: calc(var(--header-height) + 12px);
+    grid-row: 1 / span 2;
+    grid-column: 2 / 4;
+    --map-height: calc(100vh - var(--header-height) - 150px);
+  }
 }
 </style>

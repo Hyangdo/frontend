@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, computed, onBeforeUnmount, ref, watch } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from "vue-router";
 import BaseMap from "@/components/BaseMap.vue";
 import { SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
@@ -338,76 +338,97 @@ async function save() {
 </script>
 
 <template>
-  <p v-if="loading" class="wrap maker" role="status">길을 불러오는 중…</p>
-  <section v-else-if="loadError" class="wrap maker">
+  <p v-if="loading" class="state" role="status">길을 불러오는 중…</p>
+  <section v-else-if="loadError" class="state">
     <p role="alert">{{ loadError }}</p>
-    <RouterLink to="/board?tab=course">길 목록으로</RouterLink>
+    <RouterLink class="btn" to="/board?tab=course">길 목록으로</RouterLink>
   </section>
-  <form v-else class="wrap maker" @submit.prevent="save">
-    <fieldset :disabled="saving">
-      <header class="row">
-        <h1>{{ editId ? "길 수정" : "길 만들기" }}</h1>
-        <span class="muted"
-          >{{ days.length }}일 · {{ stops.length }} / {{ MAX_PLACES }}곳<template
-            v-if="totalKm > 0"
-          >
-            · 이동 약 {{ formatDistance(totalKm) }}</template
-          ></span
-        >
-        <button type="button" :aria-expanded="aiOpen" @click="aiOpen = !aiOpen">
-          AI 추천 받기
-        </button>
-        <button class="pri" type="submit">
-          {{ saving ? "저장 중…" : editId ? "수정 저장" : "길 저장" }}
-        </button>
+  <!-- 읽는 화면(길 상세)과 같은 짜임. 왼쪽 칸에 길의 머리와 일정, 오른쪽 두 칸에 장소를 고르는 지도 -->
+  <form v-else class="maker" @submit.prevent="save">
+    <fieldset class="section" :disabled="saving">
+      <header class="lede">
+        <div class="crumbs">
+          <button type="button" class="back" @click="router.back()">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m14 6-6 6 6 6" />
+            </svg>
+            <span class="sr-only">뒤로</span>
+          </button>
+          <RouterLink class="label" to="/board?tab=course">길 추천</RouterLink>
+          <h1 class="label">· {{ editId ? "길 수정" : "길 만들기" }}</h1>
+        </div>
+        <CourseMetaForm
+          ref="meta"
+          v-model:title="title"
+          v-model:sido="sido"
+          v-model:visibility="visibility"
+          v-model:tags="tags"
+          :errors="errors"
+        />
+        <!-- 지금까지 그린 길의 크기: 며칠, 몇 곳, 얼마나 움직이는지 -->
+        <ul class="stats">
+          <li><b>{{ days.length }}</b><span class="label">일 일정</span></li>
+          <li><b>{{ stops.length }}</b><span class="label">/ {{ MAX_PLACES }}곳</span></li>
+          <li v-if="totalKm > 0">
+            <b>{{ formatDistance(totalKm).replace(/[a-z]+$/, "") }}</b
+            ><span class="label">{{ formatDistance(totalKm).replace(/^[\d.]+/, "") }} · 직선</span>
+          </li>
+        </ul>
+        <div class="acts">
+          <div class="row">
+            <button type="button" :aria-expanded="aiOpen" @click="aiOpen = !aiOpen">
+              AI 추천 받기
+            </button>
+            <button class="main" type="submit">
+              {{ saving ? "저장 중…" : editId ? "수정 저장" : "길 저장" }}
+            </button>
+          </div>
+        </div>
+        <p v-if="message" role="alert">{{ message }}</p>
+        <div v-if="pendingDraft" class="notice-bar" role="status">
+          <span>
+            작성하던 길이 있습니다:
+            <strong>{{ pendingDraft.title || "제목 없는 길" }}</strong> ({{
+              pendingDraft.items.length
+            }}곳)
+          </span>
+          <button type="button" class="main" @click="restoreDraft">이어서 쓰기</button>
+          <button type="button" class="quiet" @click="discardDraft">지우기</button>
+        </div>
+        <p v-if="copied" class="notice-bar">
+          {{ copied.nickname }}님의 ‘{{ copied.title }}’을(를) 따라 하는 중입니다. 제목을 새로 지어
+          주세요.
+        </p>
+        <AiRecommendPanel
+          v-if="aiOpen"
+          :sido-code="sido"
+          :days="days.length"
+          :places="aiPlaces"
+          :edited="aiEdited"
+          @apply="applyAi"
+        />
       </header>
-      <p v-if="message" role="alert">{{ message }}</p>
-      <div v-if="pendingDraft" class="card notice-bar" role="status">
-        <span>
-          작성하던 길이 있습니다:
-          <strong>{{ pendingDraft.title || "제목 없는 길" }}</strong> ({{
-            pendingDraft.items.length
-          }}곳)
-        </span>
-        <button type="button" class="pri" @click="restoreDraft">이어서 쓰기</button>
-        <button type="button" @click="discardDraft">지우기</button>
-      </div>
-      <p v-if="copied" class="card notice-bar">
-        {{ copied.nickname }}님의 ‘{{ copied.title }}’을(를) 따라 하는 중입니다. 제목을 새로 지어
-        주세요.
-      </p>
-      <CourseMetaForm
-        ref="meta"
-        v-model:title="title"
-        v-model:sido="sido"
-        v-model:visibility="visibility"
-        v-model:tags="tags"
-        :errors="errors"
-      />
-      <AiRecommendPanel
-        v-if="aiOpen"
-        :sido-code="sido"
-        :days="days.length"
-        :places="aiPlaces"
-        :edited="aiEdited"
-        @apply="applyAi"
-      />
-      <div class="workspace">
-        <section class="map">
+
+      <!-- 장소 고르기: 검색하거나 지도를 누른다. 넓은 화면에서는 일정을 쓰는 동안 따라 붙는다 -->
+      <section class="stage">
+        <PlaceEntry
+          v-model:name="name"
+          :selection="selection"
+          :full="full"
+          :day="active + 1"
+          :error="errors.point"
+          @pick="pickPlace"
+          @add="append"
+          @cancel="cancelEntry"
+        />
+        <div class="map">
           <BaseMap :center="center" :points="stops" :selection="selection" @select="select" />
-          <PlaceEntry
-            v-model:name="name"
-            :selection="selection"
-            :full="full"
-            :day="active + 1"
-            :error="errors.point"
-            @pick="pickPlace"
-            @add="append"
-            @cancel="cancelEntry"
-          />
-        </section>
-        <DayPlan :plan="plan" :errors="errors" @focus="focus" />
-      </div>
+        </div>
+      </section>
+
+      <DayPlan class="days" :plan="plan" :errors="errors" @focus="focus" />
+    </fieldset>
+    <fieldset :disabled="saving">
       <RecommendedPlaces
         :sido-code="sido"
         :added="stops"
@@ -420,67 +441,103 @@ async function save() {
 </template>
 <style scoped>
 .maker {
-  padding-block: 32px 60px;
+  padding-bottom: 64px;
+}
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 0 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-rule);
 }
 fieldset {
-  margin: 0;
-  border: 0;
+  min-width: 0;
   padding: 0;
+  border: 0;
 }
+fieldset:not(.section) {
+  margin: 0;
+}
+fieldset.section {
+  margin-bottom: 0;
+  /* fieldset에는 위 여백과 먹선이 바로 붙지 않아 다시 적는다 */
+  padding-top: 12px;
+  border-top: 1px solid var(--color-rule);
+}
+/* 화면 이름은 첫 줄의 라벨로 적는다 */
 h1 {
   margin: 0;
 }
-header {
-  margin-bottom: 22px;
+.lede {
+  gap: 12px;
 }
-header button:first-of-type {
-  margin-left: auto;
+.lede > * {
+  width: 100%;
 }
+.stats {
+  margin-block: 0;
+}
+/* 알림 줄: 쓰다 만 길, 따라 하는 길. 왼쪽에 황토 선 */
 .notice-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0 10px 12px;
+  border-left: 2px solid var(--color-selected-border);
+  font-size: var(--text-sm);
 }
 .notice-bar span {
   flex: 1;
   min-width: 200px;
 }
-.workspace {
+.notice-bar button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+/* 지도 */
+.stage {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  align-items: start;
-  gap: 24px;
+  gap: 12px;
+  --map-height: clamp(300px, 46vh, 600px);
 }
 .map {
-  position: sticky;
-  top: calc(var(--header-height) + 16px);
-  --map-height: clamp(320px, 50vh, 620px);
+  position: relative;
+}
+/* 다른 지도처럼 빛바랜 색에 종이 결 */
+.map :deep(canvas) {
+  filter: sepia(0.16) saturate(0.88) contrast(0.96);
+}
+.map::after {
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  content: "";
+  pointer-events: none;
 }
 [role="alert"]:not(:empty) {
   display: block;
-  margin-top: 6px;
 }
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
+
+/* 넓은 화면: 왼쪽 칸에 머리와 일정, 오른쪽 두 칸에 지도. 지도는 일정을 쓰는 동안 상단바 아래에 붙는다 */
+@media (min-width: 1101px) {
+  fieldset.section {
+    grid-template-rows: auto 1fr;
   }
-  .map {
-    position: static;
-    --map-height: 310px;
+  fieldset.section > .days {
+    grid-row: 2;
+    grid-column: 1;
+    margin-top: 8px;
   }
-  .row {
-    gap: 6px;
-  }
-}
-@media (max-width: 480px) {
-  .maker {
-    padding-block: 20px;
-  }
-  header span {
-    order: 3;
-    width: 100%;
+  fieldset.section > .stage {
+    position: sticky;
+    top: calc(var(--header-height) + 12px);
+    grid-row: 1 / span 2;
+    grid-column: 2 / 4;
+    --map-height: calc(100vh - var(--header-height) - 190px);
   }
 }
 </style>
