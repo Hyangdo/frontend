@@ -303,15 +303,22 @@ void loadStories();
 <template>
   <div class="home">
     <!-- 불러오지 못했거나 길이 하나도 없을 때의 대신 칸 -->
-    <section v-if="coursesFailed || courses?.length === 0" class="wrap block">
-      <h2>추천하는 길</h2>
-      <div v-if="coursesFailed" class="card">
+    <section v-if="coursesFailed || courses?.length === 0" class="section">
+      <header class="lede">
+        <h2>여행자가 그린 여행길</h2>
+        <p>여행자들이 직접 짠 일정을 모아 보여 드립니다</p>
+      </header>
+      <div v-if="coursesFailed" class="empty">
         <p role="alert">인기 길을 불러오지 못했습니다.</p>
         <button type="button" @click="loadCourses">다시 시도</button>
       </div>
-      <div v-else class="card empty">
-        <p>첫 길을 만들어 보세요.</p>
-        <RouterLink class="btn pri" :to="{ name: 'course-maker' }">길 만들기</RouterLink>
+      <div v-else class="empty">
+        <p>아직 올라온 길이 없습니다. 첫 길을 만들어 보세요.</p>
+        <RouterLink class="btn" :to="{ name: 'course-maker' }"
+          >길 만들기
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" /></svg
+        ></RouterLink>
       </div>
     </section>
 
@@ -558,19 +565,10 @@ void loadStories();
 </template>
 
 <style scoped>
+/* 위 여백 없이 상단바 바로 아래에서 시작한다. 히어로는 한 화면을 채우고, 히어로 대신 나오는 구역은 먹선이 상단바에 붙는다 */
 .home {
   /* 홈은 구역 사이를 다른 화면보다 넉넉히 띄운다 */
   --space-section: clamp(96px, 12.5vw, 250px);
-  padding-top: 32px;
-}
-/* 히어로가 있으면 위 여백 없이 상단바 바로 아래에서 한 화면을 채운다 */
-.home:has(> .showcase) {
-  padding-top: 0;
-}
-.block {
-  display: grid;
-  gap: var(--space-stack);
-  margin-bottom: var(--space-section);
 }
 /* 추천하는 길 */
 .showcase {

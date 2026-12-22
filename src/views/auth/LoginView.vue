@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { fieldErrorMap, toApiError } from "@/api/http";
+import ArrowIcon from "@/components/ArrowIcon.vue";
 import { useAuthStore } from "@/stores/auth";
 
 const auth = useAuthStore();
@@ -48,20 +49,22 @@ async function submit() {
 </script>
 
 <template>
-  <section class="wrap auth">
-    <form class="card auth-form" @submit.prevent="submit">
+  <div class="auth">
+    <form @submit.prevent="submit">
       <h1>로그인</h1>
+      <p class="sub">길을 그리고 글을 남기려면 로그인해 주세요</p>
 
-      <label>
-        아이디
-        <input v-model="loginId" name="loginId" autocomplete="username" required />
+      <label class="field">
+        <span class="label">아이디</span>
+        <input v-model="loginId" class="pen" name="loginId" autocomplete="username" required />
       </label>
       <p v-if="fieldErrors.loginId" class="error">{{ fieldErrors.loginId }}</p>
 
-      <label>
-        비밀번호
+      <label class="field">
+        <span class="label">비밀번호</span>
         <input
           v-model="password"
+          class="pen"
           name="password"
           type="password"
           autocomplete="current-password"
@@ -72,37 +75,70 @@ async function submit() {
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <button type="submit" class="pri" :disabled="submitting || !loginId.trim() || !password">
+      <button
+        type="submit"
+        class="main wide"
+        :disabled="submitting || !loginId.trim() || !password"
+      >
         로그인
       </button>
-      <p class="muted">
-        아직 회원이 아니라면 <RouterLink :to="{ name: 'signup' }">회원가입</RouterLink>
+      <p class="swap">
+        아직 회원이 아니라면
+        <RouterLink :to="{ name: 'signup' }">회원가입 <ArrowIcon /></RouterLink>
       </p>
     </form>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+/* 다른 화면의 구역처럼 상단바 바로 아래 먹선에서 시작하고, 가운데 좁은 한 단에 적는다 */
 .auth {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--header-height) - 64px);
+  margin: 0 16px 64px;
   padding-block: 48px;
+  border-top: 1px solid var(--color-rule);
 }
-
-.auth-form {
+form {
   display: grid;
-  gap: 12px;
-  max-width: 420px;
-  margin-inline: auto;
-  padding: 24px;
+  gap: 16px;
+  width: min(100%, 24rem);
 }
-
-label {
-  display: grid;
-  gap: 4px;
-  font-weight: 500;
-}
-
-.muted {
+h1 {
   margin: 0;
-  text-align: center;
+  font-size: var(--text-3xl);
+}
+p {
+  margin: 0;
+}
+.sub {
+  margin-bottom: 12px;
+  color: var(--color-text-muted);
+}
+.field {
+  display: grid;
+  gap: 2px;
+}
+.field > .label,
+label.label {
+  color: var(--color-text-muted);
+}
+/* 칸을 채우는 먹 버튼 */
+.wide {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
+/* 로그인과 회원가입을 오가는 줄 */
+.swap {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.swap a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text);
 }
 </style>
