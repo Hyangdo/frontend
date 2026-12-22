@@ -90,3 +90,40 @@ it("불러오기에 실패하면 다시 시도할 수 있다", async () => {
   expect(w.find("[role=alert]").exists()).toBe(false);
   w.unmount();
 });
+
+it("좋아요한 길 탭은 좋아요한 글을 받아 작성자와 함께 보여준다", async () => {
+  vi.mocked(listCourses).mockResolvedValue({
+    items: [
+      {
+        courseId: 9,
+        title: "부산 바다 이틀",
+        sidoCode: "26",
+        visibility: "PUBLIC",
+        hashtags: [],
+        items: [],
+        author: { memberId: 2, nickname: "부산갈매기" },
+        likeCount: 4,
+        viewCount: 0,
+        score: 0,
+        createdAt: "2026-12-07T10:00:00",
+        updatedAt: "2026-12-07T10:00:00",
+      },
+    ],
+    page: 1,
+    size: 20,
+    totalCount: 1,
+  });
+  await router.push("/my?tab=liked-course");
+  const w = mountView();
+  await flushPromises();
+
+  expect(listCourses).toHaveBeenCalledWith({ page: 1, liked: true }, expect.anything());
+  expect(w.get(".entry").text()).toContain("부산갈매기");
+  expect(w.get(".entry").text()).not.toContain("전체 공개");
+
+  await router.push("/my?tab=liked-place");
+  await flushPromises();
+  expect(listPlacePosts).toHaveBeenCalledWith({ page: 1, liked: true }, expect.anything());
+  expect(w.text()).toContain("아직 좋아요한 글이 없습니다.");
+  w.unmount();
+});

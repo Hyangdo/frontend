@@ -39,6 +39,8 @@ export interface CourseQuery extends PageQuery {
   keyword?: string;
   sort?: "latest" | "score";
   mine?: boolean;
+  /** true면 내가 좋아요한 길만 */
+  liked?: boolean;
 }
 
 export async function listCourses(params: CourseQuery = {}, signal?: AbortSignal) {
