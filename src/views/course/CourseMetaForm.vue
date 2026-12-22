@@ -35,93 +35,86 @@ defineExpose({ commitTag });
 </script>
 
 <template>
-  <div class="meta card">
-    <label
-      >길 제목<input
-        v-model="title"
-        maxlength="100"
-        placeholder="예) 구미에서 보내는 이틀"
-        required
-      /><small>{{ errors.title }}</small></label
-    >
-    <label
-      >시·도<select v-model="sido" required>
-        <option disabled :value="undefined">지역 선택</option>
-        <option v-for="code in SIDO_ORDER" :key="code" :value="code">
-          {{ SIDO[code] }}
-        </option></select
-      ><small>{{ errors.sidoCode }}</small></label
-    >
-    <label
-      >공개 범위<select v-model="visibility">
-        <option value="PUBLIC">전체 공개</option>
-        <option value="PRIVATE">나만 보기</option>
-      </select></label
-    >
-    <div>
-      <label
-        >해시태그<input
-          v-model="tag"
-          :disabled="tags.length === 5"
-          placeholder="입력 후 Enter · 최대 5개"
-          @keydown.enter.prevent="!$event.isComposing && addTag()"
-      /></label>
-      <small>{{ tagError || errors.hashtags }}</small>
-      <div class="row">
-        <button
-          v-for="(t, i) in tags"
-          :key="t"
-          type="button"
-          class="chip"
-          :aria-label="t + ' 삭제'"
-          @click="tags = tags.filter((_, index) => index !== i)"
-        >
-          #{{ t }} ×
-        </button>
-      </div>
+  <!-- 읽는 화면의 머리와 같은 모양으로 쓴다: 큰 명조 제목, 그 아래 작은 선택 상자와 해시태그 -->
+  <div class="meta">
+    <label>
+      <span class="sr-only">길 제목</span>
+      <input v-model="title" class="pen big" maxlength="100" placeholder="길 제목" required /><small
+        >{{ errors.title }}</small
+      >
+    </label>
+    <div class="picks">
+      <label>
+        <span class="sr-only">시·도</span>
+        <select v-model="sido" class="pick" required>
+          <option disabled :value="undefined">시·도 선택</option>
+          <option v-for="code in SIDO_ORDER" :key="code" :value="code">
+            {{ SIDO[code] }}
+          </option>
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">공개 범위</span>
+        <select v-model="visibility" class="pick">
+          <option value="PUBLIC">전체 공개</option>
+          <option value="PRIVATE">나만 보기</option>
+        </select>
+      </label>
+      <!-- 단 해시태그: 누르면 지운다 -->
+      <button
+        v-for="(t, i) in tags"
+        :key="t"
+        type="button"
+        class="tag"
+        :aria-label="t + ' 삭제'"
+        @click="tags = tags.filter((_, index) => index !== i)"
+      >
+        #{{ t }} ×
+      </button>
     </div>
+    <small>{{ errors.sidoCode }}</small>
+    <label>
+      <span class="sr-only">해시태그</span>
+      <input
+        v-model="tag"
+        class="pen"
+        :disabled="tags.length === 5"
+        placeholder="해시태그 · 입력 후 Enter · 최대 5개"
+        @keydown.enter.prevent="!$event.isComposing && addTag()"
+      />
+    </label>
+    <small>{{ tagError || errors.hashtags }}</small>
   </div>
 </template>
 
 <style scoped>
 .meta {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.5fr;
-  align-items: start;
-  gap: 18px;
-  margin-bottom: 24px;
+  gap: 10px;
+  width: 100%;
 }
 label {
   display: block;
-  font-weight: 600;
-  font-size: var(--text-sm);
 }
-label input,
-label select {
-  display: block;
-  margin-top: 5px;
-  font-weight: 400;
-  font-size: var(--text-md);
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
-.chip {
-  margin-top: 8px;
+/* 단 해시태그: 고정폭 라벨. 가리키면 지울 수 있음을 알린다 */
+.tag {
   min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
 }
-@media (max-width: 900px) {
-  .meta {
-    grid-template-columns: 1fr 1fr;
-  }
-  .row {
-    gap: 6px;
-  }
+.tag:hover:where(:not(:disabled)) {
+  background: none;
+  color: var(--color-danger);
 }
-@media (max-width: 480px) {
-  .meta {
-    gap: 10px;
-  }
-  .meta label:first-child,
-  .meta > div {
-    grid-column: 1/-1;
-  }
+small:empty {
+  display: none;
 }
 </style>

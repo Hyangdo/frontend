@@ -290,6 +290,14 @@ h1 {
 .search button {
   flex: none;
 }
+/* 네모난 초점 테두리 대신 밑줄을 황토색으로 굵게 */
+.search input:focus-visible {
+  outline: none;
+}
+.search:focus-within {
+  border-bottom-color: var(--color-focus-ring);
+  box-shadow: 0 1px 0 var(--color-focus-ring);
+}
 /* 필터 묶음마다 앞에 무엇을 고르는지 적는다 */
 .facets {
   display: flex;

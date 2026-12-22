@@ -113,19 +113,23 @@ async function request() {
 </script>
 
 <template>
-  <div class="card ai">
-    <p class="muted">
-      {{ sidoCode ? SIDO[sidoCode] : "시·도를 먼저 골라 주세요" }}의 장소 추천 글 안에서 골라 일정을
-      짜 드려요.
+  <!-- 위아래 먹선 사이에 놓인 AI 추천 칸: 며칠, 여행 조건, 자주 쓰는 조건, 추천 받기 -->
+  <div class="ai">
+    <p class="label">
+      AI 추천 ·
+      <template v-if="sidoCode"
+        >{{ SIDO[sidoCode] }}의 장소 추천 글 안에서 골라 일정을 짜 드려요</template
+      >
+      <template v-else>시·도를 먼저 골라 주세요</template>
     </p>
     <label class="days">
-      며칠 일정
-      <select v-model.number="dayCount" name="days" :disabled="loading">
+      <span class="label">며칠 일정</span>
+      <select v-model.number="dayCount" class="pick" name="days" :disabled="loading">
         <option v-for="n in 7" :key="n" :value="n">{{ n }}일</option>
       </select>
     </label>
     <label>
-      여행 조건
+      <span class="sr-only">여행 조건</span>
       <textarea
         v-model="prompt"
         name="prompt"
@@ -134,7 +138,7 @@ async function request() {
         :placeholder="
           comment
             ? '예) 더 여유롭게, 맛집 위주로 바꿔 줘'
-            : '예) 부모님과 많이 걷지 않는 길로 추천해 줘'
+            : '여행 조건. 예) 부모님과 많이 걷지 않는 길로 추천해 줘'
         "
         :disabled="loading"
       ></textarea>
@@ -158,20 +162,20 @@ async function request() {
         :disabled="loading"
         @click="toggleSpeech"
       >
-        {{ speech.listening.value ? "● 듣는 중… 누르면 멈춤" : "🎤 말로 입력" }}
+        {{ speech.listening.value ? "● 듣는 중… 누르면 멈춤" : "말로 입력" }}
       </button>
     </div>
     <small v-if="speech.error.value" role="alert">{{ speech.error.value }}</small>
     <small v-if="promptError" role="alert">{{ promptError }}</small>
     <p v-if="error" role="alert">{{ error }}</p>
-    <div class="row">
+    <div class="row end">
       <span v-if="loading" class="muted" role="status">추천을 만들고 있어요…</span>
-      <button type="button" class="pri" :disabled="loading" @click="request">
+      <button type="button" class="main" :disabled="loading" @click="request">
         {{ comment ? "다시 추천" : "추천 받기" }}
       </button>
     </div>
     <div v-if="comment" class="comment">
-      <strong>추천 이유</strong>
+      <span class="label">추천 이유</span>
       <p>{{ comment }}</p>
     </div>
   </div>
@@ -181,44 +185,60 @@ async function request() {
 .ai {
   display: grid;
   gap: 10px;
-  margin-bottom: 18px;
+  width: 100%;
+  padding: 14px 0;
+  border-block: 1px solid var(--color-rule);
 }
 .ai p {
   margin: 0;
 }
+.ai p.label {
+  white-space: normal;
+}
 label {
   display: grid;
   gap: 4px;
-  font-weight: 500;
 }
-.row {
+.days {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.end {
   justify-content: flex-end;
 }
+/* 자주 쓰는 조건: 누르면 조건 칸에 덧붙는다 */
 .quick {
-  justify-content: flex-start;
-  gap: 6px;
+  gap: 4px 14px;
 }
 .quick .chip {
   min-height: 32px;
+  padding: 0;
   border: 0;
   cursor: pointer;
+}
+.quick .chip:hover:where(:not(:disabled)) {
+  background: none;
+  color: var(--color-text);
+  text-decoration: underline;
 }
 .mic {
   min-height: 32px;
   margin-left: auto;
-  font-size: var(--text-sm);
+  padding: 0 10px;
 }
 .mic[aria-pressed="true"] {
   border-color: var(--color-danger);
   background: var(--color-danger-bg);
-  box-shadow: none;
   color: var(--color-danger);
 }
-.days select {
-  max-width: 140px;
+.comment {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
 }
 .comment p {
-  margin-top: 4px;
   white-space: pre-wrap;
 }
 </style>

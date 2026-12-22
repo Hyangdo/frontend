@@ -7,6 +7,7 @@ vi.mock("vue-router", () => ({
   useRouter: () => ({ replace }),
   useRoute: () => ({ query: {} }),
   onBeforeRouteLeave: vi.fn(),
+  RouterLink: { template: "<a><slot /></a>" },
 }));
 vi.mock("@/api/courses", () => ({ createCourse: vi.fn() }));
 
