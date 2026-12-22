@@ -14,6 +14,8 @@ vi.mock("@/api/courses", () => ({ createCourse: vi.fn(), getCourse: vi.fn() }));
 const place = { lat: 36.1, lng: 128.3, visitTime: null, stayMinutes: null };
 const result = {
   comment: "이동이 짧도록 골랐습니다.",
+  title: "부모님과 구미 이틀",
+  hashtags: ["부모님", "산책"],
   items: [
     { ...place, dayNo: 1, visitOrder: 1, placeName: "금오산", memo: "케이블카" },
     { ...place, dayNo: 2, visitOrder: 1, placeName: "중앙시장", memo: null },
@@ -63,9 +65,36 @@ it("시·도와 일차 수로 추천을 받아 장소 목록을 채우고 그대
   });
   expect(w.text()).toContain("이동이 짧도록 골랐습니다.");
 
-  await w.get(".meta input").setValue("AI 추천 길");
+  // 비어 있던 제목과 해시태그는 AI 제안으로 채운다.
+  expect((w.get(".meta input").element as HTMLInputElement).value).toBe("부모님과 구미 이틀");
+
+  // 다시 추천: 확인 창 없이 지금 길을 함께 보낸다.
+  const confirm = vi.spyOn(window, "confirm");
+  await w.get(".meta input").setValue("내가 정한 제목");
+  await w.get("textarea[name=prompt]").setValue("맛집 위주로");
+  await w
+    .findAll("button")
+    .find((b) => b.text() === "다시 추천")!
+    .trigger("click");
+  await flushPromises();
+  expect(recommendCourse).toHaveBeenLastCalledWith({
+    sidoCode: "47",
+    days: 2,
+    prompt: "맛집 위주로",
+    previousItems: [
+      { dayNo: 1, placeName: "금오산" },
+      { dayNo: 2, placeName: "중앙시장" },
+    ],
+  });
+  expect(confirm).not.toHaveBeenCalled();
+  expect((w.get(".meta input").element as HTMLInputElement).value).toBe("내가 정한 제목");
+
   await w.get("form").trigger("submit");
   await flushPromises();
+  expect(vi.mocked(createCourse).mock.calls[0]?.[0]).toMatchObject({
+    title: "내가 정한 제목",
+    hashtags: ["부모님", "산책"],
+  });
   expect(vi.mocked(createCourse).mock.calls[0]?.[0].items).toEqual([
     expect.objectContaining({ dayNo: 1, visitOrder: 1, placeName: "금오산", memo: "케이블카" }),
     expect.objectContaining({ dayNo: 2, visitOrder: 1, placeName: "중앙시장" }),

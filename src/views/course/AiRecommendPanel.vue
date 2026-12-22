@@ -5,8 +5,13 @@ import { toApiError } from "@/api/http";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
 // 길 만들기의 ‘AI 추천 받기’ 입력 창. 시·도와 일차 수는 길 만들기에서 고른 값을 쓴다.
-const props = defineProps<{ sidoCode?: SidoCode; days: number; hasPlaces: boolean }>();
-const emit = defineEmits<{ apply: [items: AiCourseResponse["items"]] }>();
+const props = defineProps<{
+  sidoCode?: SidoCode;
+  days: number;
+  /** 지금 길에 담긴 장소. 다시 추천받을 때 함께 보낸다. */
+  places: { dayNo: number; placeName: string }[];
+}>();
+const emit = defineEmits<{ apply: [result: AiCourseResponse] }>();
 
 const FALLBACK: Record<string, string> = {
   AI_UNAVAILABLE: "AI에 연결할 수 없습니다. 잠시 후 다시 시도하거나 직접 길을 만들어 주세요.",
@@ -33,18 +38,23 @@ async function request() {
   error.value = "";
   promptError.value = "";
   try {
+    // 한 번 추천받은 뒤에는 지금 길을 함께 보내 고쳐 달라고 한다.
+    const refining = comment.value !== "" && props.places.length > 0;
     const result = await recommendCourse({
       sidoCode: props.sidoCode,
       days: props.days,
       prompt: prompt.value.trim(),
+      ...(refining && { previousItems: props.places }),
     });
     if (
-      props.hasPlaces &&
+      !refining &&
+      props.places.length > 0 &&
       !window.confirm("추천 결과로 장소 목록을 바꿀까요? 지금 담은 장소는 사라집니다.")
     )
       return;
     comment.value = result.comment;
-    emit("apply", result.items);
+    prompt.value = "";
+    emit("apply", result);
   } catch (e) {
     const apiError = toApiError(e);
     const field = apiError?.fieldErrors?.find((f) => f.field === "prompt");
@@ -72,7 +82,11 @@ async function request() {
         name="prompt"
         rows="3"
         maxlength="500"
-        placeholder="예) 부모님과 많이 걷지 않는 길로 추천해 줘"
+        :placeholder="
+          comment
+            ? '예) 더 여유롭게, 맛집 위주로 바꿔 줘'
+            : '예) 부모님과 많이 걷지 않는 길로 추천해 줘'
+        "
         :disabled="loading"
       ></textarea>
     </label>
@@ -80,7 +94,9 @@ async function request() {
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="row">
       <span v-if="loading" class="muted" role="status">추천을 만들고 있어요…</span>
-      <button type="button" class="pri" :disabled="loading" @click="request">추천 받기</button>
+      <button type="button" class="pri" :disabled="loading" @click="request">
+        {{ comment ? "다시 추천" : "추천 받기" }}
+      </button>
     </div>
     <div v-if="comment" class="comment">
       <strong>추천 이유</strong>
