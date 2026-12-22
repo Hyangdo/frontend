@@ -23,7 +23,7 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
     <p v-else-if="selection">
       선택 위치 · {{ selection.lat.toFixed(5) }}, {{ selection.lng.toFixed(5) }}
     </p>
-    <p v-else>장소를 검색하거나, 지도에서 위치를 누르고 장소 이름을 입력하세요.</p>
+    <p v-else>검색 결과를 누르면 바로 담깁니다. 지도에서 위치를 누르고 이름을 입력해도 됩니다.</p>
     <div class="row">
       <input
         v-model="name"
