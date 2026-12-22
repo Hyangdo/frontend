@@ -8,9 +8,10 @@ import type { PlaceResult, Point } from "@/lib/kakaoMaps";
 import { useAuthStore } from "@/stores/auth";
 import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
-import { getPlacePost } from "@/api/placePosts";
+import { getPlacePost, type PlacePostSummary } from "@/api/placePosts";
 import { useItinerary, domestic, MAX_DAYS, MAX_PLACES } from "./useItinerary";
 import AiRecommendPanel from "./AiRecommendPanel.vue";
+import RecommendedPlaces from "./RecommendedPlaces.vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -133,6 +134,15 @@ function applyAi(result: NewCourse["items"]) {
   name.value = "";
   errors.value = {};
   if (result[0]) focus(result[0]);
+}
+/** 추천 장소를 선택한 일차 끝에 바로 담는다. */
+function addRecommended(post: PlacePostSummary) {
+  if (!addPlace(post, post.placeName)) {
+    errors.value.point = "장소를 담지 못했습니다. 장소는 30곳까지 담을 수 있습니다.";
+    return;
+  }
+  errors.value.items = "";
+  focus(post);
 }
 /** 검색에서 고른 장소를 지도에서 누른 것처럼 채운다. 일차에 추가하는 것은 사용자가 한다. */
 function pickPlace(place: PlaceResult) {
@@ -425,6 +435,13 @@ async function save() {
           </article>
         </section>
       </div>
+      <RecommendedPlaces
+        :sido-code="sido"
+        :added="stops"
+        :full="full"
+        :day="active + 1"
+        @add="addRecommended"
+      />
     </fieldset>
   </form>
 </template>
