@@ -9,6 +9,7 @@ import { formatDistance, routeKm } from "@/lib/distance";
 import { useAuthStore } from "@/stores/auth";
 import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
+import type { AiCourseResponse } from "@/api/ai";
 import { getPlacePost, type PlacePostSummary } from "@/api/placePosts";
 import { useItinerary, domestic, MAX_DAYS, MAX_PLACES } from "./useItinerary";
 import AiRecommendPanel from "./AiRecommendPanel.vue";
@@ -156,12 +157,18 @@ async function addPostPlace(signal?: AbortSignal) {
   }
 }
 const aiOpen = ref(false);
-function applyAi(result: NewCourse["items"]) {
-  load(result);
+const aiPlaces = computed(() =>
+  days.value.flatMap((list, d) => list.map((p) => ({ dayNo: d + 1, placeName: p.placeName }))),
+);
+function applyAi(result: AiCourseResponse) {
+  load(result.items);
+  // 사용자가 적어 둔 제목과 해시태그는 그대로 둔다.
+  if (!title.value.trim() && result.title) title.value = result.title;
+  if (tags.value.length === 0) tags.value = [...result.hashtags];
   selection.value = undefined;
   name.value = "";
   errors.value = {};
-  if (result[0]) focus(result[0]);
+  if (result.items[0]) focus(result.items[0]);
 }
 /** 추천 장소를 선택한 일차 끝에 바로 담는다. */
 function addRecommended(post: PlacePostSummary) {
@@ -344,7 +351,7 @@ async function save() {
         v-if="aiOpen"
         :sido-code="sido"
         :days="days.length"
-        :has-places="stops.length > 0"
+        :places="aiPlaces"
         @apply="applyAi"
       />
       <div class="workspace">
