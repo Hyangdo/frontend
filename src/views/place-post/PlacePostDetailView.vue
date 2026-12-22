@@ -308,6 +308,10 @@ h1,
 p {
   margin: 0;
 }
+/* 머리의 요소 사이를 넉넉히 띄운다: 첫 줄, 제목, 글쓴이 줄, 장소 이름, 버튼 줄 */
+.lede {
+  gap: 14px;
+}
 .lede p.label {
   color: var(--color-text-secondary);
   white-space: normal;
@@ -316,10 +320,10 @@ p {
 .where {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
-  margin: 10px 0 6px;
-  padding: 14px 0;
+  margin: 14px 0 10px;
+  padding: 24px 0;
   border-block: 1px solid var(--color-border);
 }
 .where h2 {
@@ -445,7 +449,7 @@ p {
 /* 본문 */
 .text {
   display: grid;
-  gap: 40px;
+  gap: 64px;
 }
 .content {
   max-width: 40em;
@@ -457,7 +461,7 @@ p {
   display: grid;
 }
 .related h2 {
-  margin: 0 0 10px;
+  margin: 0 0 18px;
   font-size: var(--text-xl);
 }
 
@@ -470,7 +474,7 @@ p {
   .detail > .text {
     grid-row: 2;
     grid-column: 1;
-    margin-top: 12px;
+    margin-top: 28px;
   }
   .detail > .stage {
     position: sticky;
