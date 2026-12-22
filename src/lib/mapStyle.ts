@@ -64,20 +64,23 @@ export async function loadMapStyle(): Promise<StyleSpecification> {
   }
 
   // 산과 계곡이 솟아 보이게 고도 자료를 얹는다. 음영은 지명 아래에 깐다.
-  const dem = {
-    type: "raster-dem" as const,
-    tiles: [DEM_TILES],
-    tileSize: 256,
-    encoding: "terrarium" as const,
-    maxzoom: 13,
+  // 타일을 512px로 넓게 쓰면 같은 화면을 4분의 1 개수로 덮는다. 지형과 음영은 같은 자료를 함께 쓴다.
+  style.sources = {
+    ...style.sources,
+    terrain: {
+      type: "raster-dem",
+      tiles: [DEM_TILES],
+      tileSize: 512,
+      encoding: "terrarium",
+      maxzoom: 13,
+    },
   };
-  style.sources = { ...style.sources, terrain: dem, hillshade: dem };
   style.terrain = { source: "terrain", exaggeration: 1.5 };
   const labels = style.layers.findIndex((layer) => layer.type === "symbol");
   style.layers.splice(labels < 0 ? style.layers.length : labels, 0, {
     id: "hillshade",
     type: "hillshade",
-    source: "hillshade",
+    source: "terrain",
     paint: {
       // 가까이 보면 고도 자료가 뭉개져 얼룩처럼 보이므로 음영을 줄인다.
       "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 11, 0.35, 15, 0.08],

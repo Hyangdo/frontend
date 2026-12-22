@@ -8,12 +8,8 @@ import { CATEGORY_LABELS } from "@/api/types";
 import BaseMap from "@/components/BaseMap.vue";
 import AreaTabs from "@/components/AreaTabs.vue";
 import { SIDO, readArea } from "@/constants/sido";
-import { loadMapLibre } from "@/lib/maplibre";
 
 const route = useRoute();
-
-// 지도 라이브러리는 용량이 커서, 길 목록을 기다리는 동안 미리 받아 둔다. 실패는 지도가 알린다.
-loadMapLibre().catch(() => {});
 
 // 추천 여행 루트: 전체 인기 길 1~3위
 const courses = ref<CourseSummary[]>();
