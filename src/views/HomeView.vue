@@ -267,7 +267,7 @@ watch(
   { immediate: true },
 );
 
-// 길 위의 이야기: 자유게시판 최신 글 8개. 넓은 화면은 두 단으로 다 보이고, 좁은 화면은 앞의 4개만
+// 길 위의 이야기: 자유게시판 최신 글 8개. 아주 넓은 화면(1600px 초과)은 두 단으로 다 보이고, 그보다 좁으면 앞의 4개만
 const stories = ref<FreePostSummary[]>();
 const storiesFailed = ref(false);
 async function loadStories() {
@@ -306,10 +306,14 @@ void loadStories();
     >
       <div v-if="course" class="stage">
         <header class="marquee">
-          <span class="label">[ 추천 여행 루트 ]</span>
-          <RouterLink class="label" :to="{ name: 'course-maker' }"
-            >[ 나만의 루트 만들기 + ]</RouterLink
-          >
+          <div class="lede">
+            <h2>추천 여행 루트</h2>
+            <p>지금 가장 사랑받는 길 세 개</p>
+            <RouterLink class="cta" :to="{ name: 'course-maker' }"
+              >나만의 루트 만들기
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+            ></RouterLink>
+          </div>
           <nav ref="titles" class="pager" aria-label="추천 길 선택">
             <button
               v-for="(c, index) in courses"
@@ -372,35 +376,46 @@ void loadStories();
           </button>
         </div>
 
+        <!-- 아래 줄: 왼쪽에 길 보기, 가운데에 몇 번째 길인지, 오른쪽에 노선 -->
         <footer class="caption">
-          <div>
-            <span class="label"
-              >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
-              {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }}</span
-            >
-            <p v-for="d in daysOf(course)" :key="d.day">
-              <strong>{{ d.day }}일차</strong> {{ d.names.join(" → ") }}
-            </p>
-          </div>
-          <RouterLink class="label" :to="{ name: 'course-detail', params: { id: course.courseId } }"
-            >[ 길 보기 + ]</RouterLink
+          <span class="label meta"
+            >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
+            {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }}</span
           >
+          <!-- 일정은 노선도처럼. 일차마다 지도 핀·경로와 같은 색의 선 위에 장소를 점으로 꾴다 -->
+          <ol class="days">
+            <li
+              v-for="d in daysOf(course)"
+              :key="d.day"
+              :style="{ '--c': `var(--pin-${d.day <= 7 ? d.day : 1})` }"
+            >
+              <span class="day">{{ d.day }}일차</span>
+              <ol class="stops">
+                <li v-for="(name, k) in d.names" :key="k">{{ name }}</li>
+              </ol>
+            </li>
+          </ol>
+          <RouterLink class="cta" :to="{ name: 'course-detail', params: { id: course.courseId } }"
+            >길 보기
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+          ></RouterLink>
         </footer>
       </div>
     </section>
 
     <!-- 지역별 인기 장소: 추천 여행 루트와 같은 짜임. 먹선, [ 라벨 ], 큰 명조 지역 이름, 아래에 종이 카드 세 장 -->
     <section class="spread" aria-labelledby="places-title">
-      <header class="spread-head">
-        <h2 id="places-title" class="label">[ 지역별 인기 장소 ]</h2>
+      <header class="lede">
+        <h2 id="places-title">지역별 인기 장소</h2>
+        <p>권역마다 사람들이 많이 찾은 곳</p>
         <RouterLink
-          class="label"
+          class="cta"
           :to="{
             name: 'board',
             query: { tab: 'place', region: area.region?.key, sido: area.sido },
           }"
-          >[ 더 보기 + ]</RouterLink
-        >
+          >더 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+        ></RouterLink>
       </header>
       <AreaTabs class="areas" />
       <p v-if="placesFailed" role="alert">인기 장소를 불러오지 못했습니다.</p>
@@ -444,11 +459,12 @@ void loadStories();
 
     <!-- 길 위의 이야기: 같은 짜임. 카드 없이 얇은 선으로 나눈 목록 -->
     <section class="spread" aria-labelledby="stories-title">
-      <header class="spread-head">
-        <h2 id="stories-title" class="label">[ 길 위의 이야기 ]</h2>
-        <RouterLink class="label" :to="{ name: 'board', query: { tab: 'free' } }"
-          >[ 더 보기 + ]</RouterLink
-        >
+      <header class="lede">
+        <h2 id="stories-title">길 위의 이야기</h2>
+        <p>자유게시판에 막 올라온 글</p>
+        <RouterLink class="cta" :to="{ name: 'board', query: { tab: 'free' } }"
+          >더 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
+        ></RouterLink>
       </header>
       <div v-if="storiesFailed">
         <p role="alert">자유게시판 글을 불러오지 못했습니다.</p>
@@ -538,7 +554,7 @@ h2 {
 .label {
   color: var(--color-text-secondary);
   font:
-    500 12px/1.5 ui-monospace,
+    500 var(--text-2xs) / 1.5 ui-monospace,
     "SF Mono",
     Menlo,
     Consolas,
@@ -547,21 +563,58 @@ h2 {
   text-decoration: none;
   white-space: nowrap;
 }
-a.label:hover {
-  color: var(--color-text-brand);
+/* 링크 버튼: 1px 먹선 테두리의 각진 네모. 가리키면 먹으로 채워지고 화살표가 나가는 쪽으로 움직인다 */
+.cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 10px 16px;
+  border: 1px solid var(--color-text);
+  color: var(--color-text);
+  font:
+    500 var(--text-xs) / 1.4 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+.cta:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.cta svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.cta:hover svg {
+  transform: translate(1px, -1px);
+}
+.lede .cta {
+  margin-top: 6px;
 }
 .marquee {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 16px;
+  gap: 12px 16px;
   margin-inline: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--color-text);
 }
 .pager {
   display: flex;
-  grid-column: 1 / -1;
-  gap: clamp(28px, 5vw, 72px);
+  gap: clamp(20px, 3vw, 44px);
   padding: 2px 0 6px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -575,7 +628,8 @@ a.label:hover {
   box-shadow: none;
   color: var(--color-text-disabled);
   font-family: var(--font-display);
-  font-size: clamp(34px, 5.4vw, 80px);
+  /* 지역별 인기 장소의 권역 탭과 같은 크기 */
+  font-size: clamp(22px, 2.2vw, 32px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -610,7 +664,7 @@ a.label:hover {
   /* 테두리 + 사진 + 여백 + 글 두 줄(1.3 × 두 크기) + 여백 */
   height: calc(
     var(--size) - var(--edge) + var(--gap) * 2 + var(--size) * 0.008 + var(--size) * 0.052 * 1.3 +
-      max(10px, var(--size) * 0.034) * 1.3
+      max(12px, var(--size) * 0.038) * 1.3
   );
   min-height: 0;
   padding: 0;
@@ -692,7 +746,7 @@ a.label:hover {
   display: flex;
   justify-content: space-between;
   color: var(--color-text-muted);
-  font-size: max(10px, calc(var(--size) * 0.034));
+  font-size: max(12px, calc(var(--size) * 0.038));
   letter-spacing: 0.01em;
 }
 .note .when {
@@ -700,19 +754,96 @@ a.label:hover {
   gap: 0.7em;
 }
 .caption {
-  display: flex;
+  /* 노선은 왼쪽 아래, 몇 번째 길인지는 가운데 아래, 길 보기는 오른쪽 아래 */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   /* 화면 아래가 잘려 있는 동안에는 그만큼 올려서 보이게 한다 */
   transform: translateY(calc(-1 * var(--cut)));
   /* 가운데 칸은 지도와 사진 더미의 자리라, 맨 아래 칸에 둔다 */
   grid-row: 3;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: end;
   gap: 16px;
   padding: 0 16px 16px;
 }
-.caption p {
-  margin: 4px 0 0;
-  overflow-wrap: anywhere;
+.caption > .cta {
+  grid-row: 1;
+  grid-column: 3;
+  justify-self: end;
+}
+.caption > .meta {
+  grid-row: 1;
+  grid-column: 2;
+}
+.caption > .days {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  margin-top: 0;
+}
+.days,
+.stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.days {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.days > li {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.day {
+  flex: none;
+  min-width: 3.2em;
+  color: var(--c);
+  font:
+    700 var(--text-2xs) / 1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+}
+/* 장소는 점 아래에 이름. 점과 점 사이를 일차 색 선으로 잇는다. 길면 가로로 넘겨 본다 */
+.stops {
+  display: flex;
+  gap: 28px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stops li {
+  position: relative;
+  flex: none;
+  padding-top: 14px;
+  font-size: var(--text-md);
+}
+.stops li::before {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: var(--color-bg);
+  content: "";
+}
+.stops li:not(:last-child)::after {
+  position: absolute;
+  top: 7px;
+  right: -28px;
+  left: 6px;
+  height: 2px;
+  background: var(--c);
+  content: "";
 }
 .empty {
   display: grid;
@@ -730,18 +861,46 @@ a.label:hover {
   padding-top: 12px;
   border-top: 1px solid var(--color-text);
 }
-.spread-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+/* 구역 머리: 명조 제목, 무엇을 보여주는지 한 줄, 링크. 넓은 화면에서는 첫 칸에 둔다 */
+.lede {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
 }
-.spread-head h2 {
+.lede h2 {
   margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.lede p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+/* 넓은 화면: 서 칸 격자. 머리는 첫 칸, 길 제목·권역·목록은 둘째~셋째 칸, 장소 사진은 전체 폭 */
+@media (min-width: 1101px) {
+  .marquee,
+  .spread {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 16px;
+    align-items: start;
+  }
+  .marquee > :not(.lede),
+  .spread > :not(.lede) {
+    grid-column: 2 / 4;
+  }
+  .spread > .places {
+    grid-column: 1 / -1;
+  }
 }
 /* 권역은 히어로의 길 제목 줄처럼 큰 명조로. 흐리다가 고른 것만 진하다 */
 /* 시·도 줄이 없는 권역에서도 그 자리를 비워 두어, 권역을 바꿀 때 아래 카드가 오르내리지 않게 한다 */
 .areas {
-  grid-template-rows: auto 26px;
+  grid-template-rows: auto 28px;
 }
 /* 좁은 화면에서는 두 줄로 내려, 고른 권역이 화면 밖으로 숨지 않게 한다 */
 .areas :deep(nav:first-child) {
@@ -754,7 +913,7 @@ a.label:hover {
   box-shadow: none;
   color: var(--color-text-disabled);
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.4vw, 52px);
+  font-size: clamp(22px, 2.2vw, 32px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -775,7 +934,7 @@ a.label:hover {
   box-shadow: none;
   color: var(--color-text-secondary);
   font:
-    500 12px/1.5 ui-monospace,
+    500 var(--text-2xs) / 1.5 ui-monospace,
     "SF Mono",
     Menlo,
     Consolas,
@@ -861,7 +1020,7 @@ a.label:hover {
   gap: 8px;
   /* 큰 권역 이름과 요약 사이를 잇는 중간 단계. 히어로 제목과 같은 명조 */
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.35;
@@ -923,7 +1082,7 @@ a.label:hover {
 .stories strong {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
@@ -932,8 +1091,8 @@ a.label:hover {
 .stories svg {
   align-self: center;
 }
-/* 두 단이 비좁은 폭: 한 단에 앞의 4개만 */
-@media (max-width: 1100px) {
+/* 둘째~셋째 칸에 두 단이 비좁은 폭: 한 단에 앞의 4개만 */
+@media (max-width: 1600px) {
   .stories {
     grid-template-rows: none;
     grid-auto-flow: row;
@@ -945,6 +1104,22 @@ a.label:hover {
 @media (max-width: 800px) {
   .places {
     grid-template-columns: 1fr;
+  }
+  /* 좁은 화면: 몇 번째 길인지는 윗줄, 아랫줄에 노선과 길 보기를 왼쪽·오른쪽으로 */
+  .caption {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+  }
+  .caption > .meta {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .caption > .cta {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .caption > .days {
+    grid-row: 2;
   }
   /* 좁은 화면: 제목 아래에 지역과 글쓴이. 날짜는 나눠 쓸 자리가 없어 뺀다 */
   .stories a {

@@ -8,9 +8,10 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
+// '길 만들기'는 넓은 화면에서 오른쪽의 버튼으로 따로 빼고, 좁은 화면에서만 메뉴 줄에 둔다.
 const menu = [
   { to: { name: "ranking" }, label: "랭킹" },
-  { to: { name: "course-maker" }, label: "길 만들기" },
+  { to: { name: "course-maker" }, label: "길 만들기", narrowOnly: true },
   { to: { name: "board" }, label: "게시판" },
   { to: { name: "notice-list" }, label: "공지" },
 ];
@@ -42,12 +43,20 @@ async function logout() {
       <RouterLink class="logo" :to="{ name: 'home' }"><img :src="logoUrl" alt="" />향도</RouterLink>
 
       <nav class="menu" aria-label="주 메뉴">
-        <RouterLink v-for="item in menu" :key="item.label" :to="item.to">{{
-          item.label
-        }}</RouterLink>
+        <RouterLink
+          v-for="item in menu"
+          :key="item.label"
+          :class="{ 'narrow-only': item.narrowOnly }"
+          :to="item.to"
+          >{{ item.label }}</RouterLink
+        >
       </nav>
 
       <div class="side">
+        <!-- 서비스의 대표 동작. 홈의 링크 버튼과 같은 먹선 네모 -->
+        <RouterLink class="make" :to="{ name: 'course-maker' }"
+          >길 만들기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+        ></RouterLink>
         <template v-if="auth.isLoggedIn">
           <RouterLink :to="{ name: 'mypage' }">{{ auth.member?.nickname }}</RouterLink>
           <button type="button" class="link" @click="logout">로그아웃</button>
@@ -64,7 +73,7 @@ async function logout() {
 </template>
 
 <style scoped>
-/* 홈 히어로와 같은 종이 위에 둔다: 한지 바탕, 화면 끝까지 16px 여백, 고정폭 라벨 */
+/* 홈 히어로와 같은 종이 위에 둔다: 한지 바탕, 화면 끝까지 16px 여백 */
 .app-header {
   position: sticky;
   top: 0;
@@ -76,35 +85,35 @@ async function logout() {
   color: var(--color-text);
 }
 
-/* 간격 규칙: 양 끝 글자는 히어로 라벨처럼 화면 끝에서 16px, 메뉴 글자 사이는 28px(양쪽 여백 14px씩),
-   로고와 첫 메뉴 사이는 그보다 넓은 40px */
+/* 간격 규칙: 양 끝은 화면 끝에서 16px, 메뉴 글자 사이는 32px(양쪽 여백 16px씩),
+   로고와 첫 메뉴 사이는 그보다 넓은 48px */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 26px;
-  min-height: 56px;
+  gap: 4px 32px;
+  min-height: 72px;
   padding: 8px 16px;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   /* 히어로 제목과 같은 명조 */
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.02em;
   /* 명조가 아래로 앉는 만큼 올려, 로고와 메뉴 글자의 가운데가 한 줄에 오게 한다 */
-  translate: 0 -1.6px;
+  translate: 0 -2px;
 }
 .logo img {
   /* 심볼 네모(파일의 3/4)가 글자 '향도'의 높이와 같아지는 크기 */
-  width: 29px;
-  height: 29px;
+  width: 36px;
+  height: 36px;
   /* 명조 글자는 줄 가운데보다 아래에 앉아, 심볼을 그만큼 내려 위아래 끝을 맞춘다 */
-  translate: 0 1.6px;
+  translate: 0 2px;
 }
 
 a,
@@ -122,82 +131,97 @@ a,
 }
 
 .side {
-  margin-right: -14px;
+  margin-right: -16px;
   margin-left: auto;
 }
 
 .menu a,
-.side a,
+.side a:not(.make),
 .link {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
   color: var(--color-text-secondary);
-  font:
-    500 12px/1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-  /* 고정폭 글꼴의 넓은 띄어쓰기를 줄여 '길 만들기'가 한 덩어리로 읽히게 한다 */
-  letter-spacing: 0.04em;
-  word-spacing: -0.3em;
+  font: 500 var(--text-md) / 1.5 var(--font-body);
+  letter-spacing: -0.01em;
   transition: color 0.3s ease;
 }
 
-.menu a {
-  position: relative;
-}
-
 .menu a:hover,
-.side a:hover,
+.side a:not(.make):hover,
 .link:hover,
 .menu a.router-link-active {
   color: var(--color-text);
 }
+.menu a.router-link-active {
+  font-weight: 700;
+}
+.narrow-only {
+  display: none !important;
+}
 
-/* 히어로의 [ 라벨 ]처럼, 지금 메뉴와 가리킨 메뉴에만 괄호가 안쪽으로 모여든다 */
-.menu a::before,
-.menu a::after {
-  position: absolute;
-  opacity: 0;
+/* 길 만들기: 1px 먹선 테두리의 각진 네모. 가리키거나 길 만들기 화면에 있으면 먹으로 채운다 */
+.make {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 16px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid var(--color-text);
+  color: var(--color-text);
+  font:
+    500 var(--text-xs) / 1.4 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
   transition:
-    opacity 0.3s ease,
-    transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    background 0.25s ease,
+    color 0.25s ease;
 }
-.menu a::before {
-  left: 2px;
-  content: "[";
-  transform: translateX(-6px);
+.make:hover,
+.make.router-link-active {
+  background: var(--color-text);
+  color: var(--color-bg);
 }
-.menu a::after {
-  right: 2px;
-  content: "]";
-  transform: translateX(6px);
-}
-.menu a:hover::before,
-.menu a:hover::after,
-.menu a.router-link-active::before,
-.menu a.router-link-active::after {
-  opacity: 1;
-  transform: none;
-}
-.menu a.router-link-active::before,
-.menu a.router-link-active::after {
-  color: var(--color-text-brand);
+.make svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
-/* 좁은 화면: 로고와 회원 메뉴를 한 줄에, 주 메뉴는 아래 한 줄로 두고 넘치면 가로로 넘겨 본다 */
+/* 좁은 화면: 로고와 회원 메뉴를 한 줄에, 주 메뉴는 아래 한 줄로 두고 넘치면 가로로 넘겨 본다.
+   길 만들기 버튼은 자리가 없어 빼고 메뉴 줄에 둔다 */
 @media (max-width: 640px) {
   .bar {
     gap: 0 8px;
     min-height: 0;
     padding-block: 4px;
+  }
+  .logo {
+    gap: 8px;
+    font-size: 24px;
+    translate: 0 -1.6px;
+  }
+  .logo img {
+    width: 29px;
+    height: 29px;
+    translate: 0 1.6px;
+  }
+  .make {
+    display: none;
+  }
+  .narrow-only {
+    display: inline-flex !important;
   }
   .side {
     flex-wrap: nowrap;
@@ -209,8 +233,8 @@ a,
   .menu {
     order: 1;
     /* 메뉴 글자를 로고와 같은 왼쪽 16px 선에 맞춘다 */
-    flex: 0 0 calc(100% + 28px);
-    margin-inline: -14px;
+    flex: 0 0 calc(100% + 32px);
+    margin-inline: -16px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;

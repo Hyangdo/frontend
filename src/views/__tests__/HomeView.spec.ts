@@ -61,8 +61,15 @@ it("인기 길 1~3위를 번호 버튼으로 넘기고 일차별 장소 순서�
   await flushPromises();
 
   expect(listCourses).toHaveBeenCalledWith({ sort: "score", size: 3 });
-  expect(w.text()).toContain("1일차 구미역 → 금오산");
-  expect(w.text()).toContain("2일차 중앙시장");
+  // 일차 순서, 그 안에서는 방문 순서대로
+  const days = w.findAll(".days > li").map((day) => ({
+    day: day.find(".day").text(),
+    stops: day.findAll(".stops li").map((stop) => stop.text()),
+  }));
+  expect(days).toEqual([
+    { day: "1일차", stops: ["구미역", "금오산"] },
+    { day: "2일차", stops: ["중앙시장"] },
+  ]);
   expect(w.find("a[href='/courses/7']").exists()).toBe(true);
 
   await w.findAll(".pager button")[1]!.trigger("click");
