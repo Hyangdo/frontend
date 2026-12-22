@@ -228,6 +228,13 @@ async function act(action: "like" | "delete") {
                 <span v-if="p.stayMinutes" class="muted">{{ p.stayMinutes }}분 머묾</span>
                 <span v-if="p.memo" class="memo">{{ p.memo }}</span></span
               >
+              <img
+                v-if="p.imageUrl"
+                :src="p.imageUrl"
+                alt=""
+                loading="lazy"
+                @error="($event.target as HTMLImageElement).hidden = true"
+              />
               <a
                 class="route"
                 :href="kakaoRouteUrl(p.placeName, p)"
@@ -238,6 +245,9 @@ async function act(action: "like" | "delete") {
               >
             </div>
           </section>
+          <p v-if="course.items.some((item) => item.imageUrl)" class="muted credit">
+            사진: 한국관광공사
+          </p>
         </div>
       </div>
       <CommentSection target="courses" :id="course.courseId" />
@@ -315,9 +325,21 @@ section {
 .body {
   flex: 1;
 }
+.stop img {
+  flex: none;
+  width: 88px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
 .route {
   flex: none;
   font-size: var(--text-sm);
+}
+.credit {
+  margin: 0;
+  font-size: var(--text-xs);
+  text-align: right;
 }
 .stop:hover {
   border-color: var(--color-selected-border);

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
+import { coverOf } from "@/lib/coursePhotos";
 import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
 import { toApiError } from "@/api/http";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
@@ -104,6 +105,7 @@ const by = (nickname: string) => (liked.value ? ` · ${nickname}` : "");
             :key="course.courseId"
             :to="{ name: 'course-detail', params: { id: course.courseId } }"
             :title="course.title"
+            :image="coverOf(course)"
             :chips="
               liked
                 ? [SIDO[course.sidoCode]]

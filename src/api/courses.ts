@@ -8,6 +8,8 @@ export interface CoursePlace extends Point {
   visitTime: string | null;
   stayMinutes: number | null;
   memo: string | null;
+  /** 대표 사진. 응답에만 있다. 좌표가 같은 장소 추천 글에 사진이 있을 때만 온다. */
+  imageUrl?: string;
 }
 export interface NewCourse {
   title: string;
