@@ -10,7 +10,9 @@ const route = useRoute();
 const router = useRouter();
 
 // '나만의 길 만들기'는 넓은 화면에서 오른쪽의 버튼으로 따로 빼고, 좁은 화면에서만 메뉴 줄에 둔다.
+// '나의 공간'은 회원 전용이다. 방문자가 누르면 로그인 화면을 거쳐 온다(라우터 가드).
 const menu = [
+  { to: { name: "mypage" }, label: "나의 공간" },
   { to: { name: "ranking" }, label: "랭킹" },
   { to: { name: "course-maker" }, label: "나만의 길 만들기", narrowOnly: true },
   { to: { name: "board" }, label: "게시판" },
@@ -103,7 +105,6 @@ async function logout() {
           </button>
           <!-- 먹선 상자. 가리키면 먹으로 채운다 -->
           <div v-show="accountOpen" id="account-menu" class="account-menu">
-            <RouterLink :to="{ name: 'mypage' }">나의 공간 <ArrowIcon /></RouterLink>
             <RouterLink :to="{ name: 'my-info' }">내 정보 <ArrowIcon /></RouterLink>
             <button type="button" class="out" @click="logout">로그아웃</button>
           </div>
@@ -363,14 +364,16 @@ a,
   .menu {
     order: 1;
     /* 메뉴 글자를 로고와 같은 왼쪽 16px 선에 맞춘다 */
-    flex: 0 0 calc(100% + 32px);
-    margin-inline: -16px;
+    flex: 0 0 calc(100% + 16px);
+    margin-inline: -8px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
+  /* 다섯 메뉴가 390px 한 줄에 다 보이게 사이를 좁힌다. 더 좁으면 옆으로 민다 */
   .menu a {
     flex: none;
+    padding-inline: 8px;
   }
 }
 </style>
