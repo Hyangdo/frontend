@@ -16,8 +16,11 @@ function to(region?: string, sido?: string) {
 <template>
   <div class="area-tabs">
     <nav aria-label="권역 선택">
-      <RouterLink :to="to()" :aria-current="!area.region ? 'true' : undefined">전체</RouterLink>
+      <RouterLink class="pill" :to="to()" :aria-current="!area.region ? 'true' : undefined"
+        >전체</RouterLink
+      >
       <RouterLink
+        class="pill"
         v-for="region in REGIONS"
         :key="region.key"
         :to="to(region.key)"
@@ -26,10 +29,14 @@ function to(region?: string, sido?: string) {
       >
     </nav>
     <nav v-if="area.region && area.region.codes.length > 1" class="sub" aria-label="시·도 선택">
-      <RouterLink :to="to(area.region.key)" :aria-current="!area.sido ? 'true' : undefined"
+      <RouterLink
+        class="pill"
+        :to="to(area.region.key)"
+        :aria-current="!area.sido ? 'true' : undefined"
         >{{ area.region.label }} 전체</RouterLink
       >
       <RouterLink
+        class="pill"
         v-for="code in area.region.codes"
         :key="code"
         :to="to(area.region.key, code)"
@@ -50,19 +57,8 @@ nav {
   flex-wrap: wrap;
   gap: 6px;
 }
-a {
-  padding: 8px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  text-decoration: none;
-  background: var(--color-surface);
-}
-.sub a {
-  padding: 5px 12px;
-  font-size: var(--text-sm);
-}
-a[aria-current] {
-  background: var(--color-action-primary);
-  color: var(--color-on-action-primary);
+.sub .pill {
+  padding: 4px 12px;
+  background: none;
 }
 </style>

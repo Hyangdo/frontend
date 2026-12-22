@@ -165,7 +165,13 @@ async function openCart() {
               :to="{ name: 'place-post-edit', params: { id: post.postId } }"
               >수정</RouterLink
             >
-            <button v-if="canDelete" type="button" :disabled="busy" @click="act('delete')">
+            <button
+              v-if="canDelete"
+              type="button"
+              class="danger"
+              :disabled="busy"
+              @click="act('delete')"
+            >
               삭제
             </button>
           </div>
@@ -245,10 +251,6 @@ h1 {
 }
 .new {
   font-weight: 700;
-}
-[aria-pressed="true"] {
-  background: var(--color-action-primary);
-  color: var(--color-on-action-primary);
 }
 .related {
   display: grid;

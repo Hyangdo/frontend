@@ -33,10 +33,12 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
         :disabled="full"
         @keydown.enter.prevent="!$event.isComposing && $emit('add')"
       />
-      <button v-if="selection || name" type="button" @click="$emit('cancel')">취소</button>
+      <button v-if="selection || name" type="button" class="quiet" @click="$emit('cancel')">
+        취소
+      </button>
       <button
         type="button"
-        class="add"
+        class="add main"
         :disabled="full || !selection || !name.trim()"
         @click="$emit('add')"
       >
@@ -57,10 +59,6 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
 }
 .row > input {
   flex: 1;
-}
-.add {
-  background: var(--color-action-primary);
-  color: var(--color-on-action-primary);
 }
 @media (max-width: 900px) {
   .row {

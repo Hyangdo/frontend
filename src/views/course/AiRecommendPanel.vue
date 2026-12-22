@@ -210,6 +210,8 @@ label {
 }
 .mic[aria-pressed="true"] {
   border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  box-shadow: none;
   color: var(--color-danger);
 }
 .days select {

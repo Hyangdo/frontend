@@ -70,7 +70,9 @@ async function remove() {
               :to="{ name: 'free-post-edit', params: { id: post.freePostId } }"
               >수정</RouterLink
             >
-            <button v-if="canDelete" type="button" :disabled="busy" @click="remove">삭제</button>
+            <button v-if="canDelete" type="button" class="danger" :disabled="busy" @click="remove">
+              삭제
+            </button>
           </div>
         </div>
         <p v-if="error" role="alert">{{ error }}</p>
