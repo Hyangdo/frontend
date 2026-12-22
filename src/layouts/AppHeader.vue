@@ -121,4 +121,30 @@ a,
 .menu a.router-link-active {
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
+
+/* 좁은 화면: 로고와 회원 메뉴를 한 줄에, 주 메뉴는 아래 한 줄로 두고 넘치면 가로로 넘겨 본다 */
+@media (max-width: 640px) {
+  .bar {
+    gap: 0 8px;
+    min-height: 0;
+    padding-block: 4px;
+  }
+  .side {
+    flex-wrap: nowrap;
+  }
+  .side a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .menu {
+    order: 1;
+    flex: 0 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .menu a {
+    flex: none;
+  }
+}
 </style>

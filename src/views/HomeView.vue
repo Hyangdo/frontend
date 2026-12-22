@@ -86,7 +86,12 @@ void loadStories();
 <template>
   <div class="home">
     <section class="wrap block">
-      <h2>추천 여행 루트</h2>
+      <div class="row head">
+        <h2>추천 여행 루트</h2>
+        <RouterLink v-if="courses?.length" class="btn pri" :to="{ name: 'course-maker' }"
+          >나만의 루트 만들기</RouterLink
+        >
+      </div>
       <div v-if="coursesFailed" class="card">
         <p role="alert">인기 길을 불러오지 못했습니다.</p>
         <button type="button" @click="loadCourses">다시 시도</button>
@@ -107,7 +112,20 @@ void loadStories();
             :spotlight="player.current.value"
           />
           <div class="card route-detail">
-            <span class="chip">{{ SIDO[course.sidoCode] }}</span>
+            <div class="row route-top">
+              <span class="chip">{{ SIDO[course.sidoCode] }}</span>
+              <div v-if="courses.length > 1" class="row pager" aria-label="추천 길 선택">
+                <button
+                  v-for="(c, index) in courses"
+                  :key="c.courseId"
+                  type="button"
+                  :aria-pressed="index === selected"
+                  @click="selected = index"
+                >
+                  {{ index + 1 }}
+                </button>
+              </div>
+            </div>
             <h3>{{ course.title }}</h3>
             <p v-for="d in days" :key="d.day">
               <strong>{{ d.day }}일차</strong> {{ d.names.join(" → ") }}
@@ -115,31 +133,21 @@ void loadStories();
             <p v-if="player.current.value" class="now" role="status">
               지금 {{ player.current.value.dayNo }}일차 · {{ player.current.value.placeName }}
             </p>
-          </div>
-        </div>
-        <div class="row route-actions">
-          <button
-            v-if="course.items.length > 1"
-            type="button"
-            :aria-pressed="player.playing.value"
-            @click="player.toggle()"
-          >
-            {{ player.playing.value ? "■ 멈춤" : "▶ 길 따라가기" }}
-          </button>
-          <RouterLink class="btn" :to="{ name: 'course-detail', params: { id: course.courseId } }"
-            >추천 게시글 바로가기</RouterLink
-          >
-          <RouterLink class="btn pri" :to="{ name: 'course-maker' }">나만의 루트 만들기</RouterLink>
-          <div v-if="courses.length > 1" class="row pager" aria-label="추천 길 선택">
-            <button
-              v-for="(c, index) in courses"
-              :key="c.courseId"
-              type="button"
-              :aria-pressed="index === selected"
-              @click="selected = index"
-            >
-              {{ index + 1 }}
-            </button>
+            <div class="row route-actions">
+              <button
+                v-if="course.items.length > 1"
+                type="button"
+                :aria-pressed="player.playing.value"
+                @click="player.toggle()"
+              >
+                {{ player.playing.value ? "■ 멈춤" : "▶ 길 따라가기" }}
+              </button>
+              <RouterLink
+                class="btn main"
+                :to="{ name: 'course-detail', params: { id: course.courseId } }"
+                >추천 게시글 바로가기</RouterLink
+              >
+            </div>
           </div>
         </div>
       </template>
@@ -219,7 +227,17 @@ h2 {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
   gap: 18px;
-  align-items: start;
+}
+.route-detail {
+  display: flex;
+  flex-direction: column;
+}
+.route-top {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+h3 {
+  margin: 0;
 }
 .now {
   color: var(--color-text-brand);
@@ -229,13 +247,20 @@ h2 {
   margin: 8px 0 0;
   overflow-wrap: anywhere;
 }
-.route-actions .pager {
-  margin-left: auto;
+/* 길 동작은 카드 맨 아래에 붙인다 */
+.route-actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.pager {
   gap: 6px;
 }
 .pager button {
-  min-width: 44px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
 }
 .empty {
   display: grid;
@@ -294,9 +319,6 @@ h2 {
   .route,
   .places {
     grid-template-columns: 1fr;
-  }
-  .route-actions .pager {
-    margin-left: 0;
   }
 }
 </style>
