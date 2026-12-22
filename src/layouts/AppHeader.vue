@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 
@@ -13,6 +14,16 @@ const menu = [
   { to: { name: "board" }, label: "게시판" },
   { to: { name: "notice-list" }, label: "공지" },
 ];
+
+// 처음 값은 index.html이 정해 둔 data-theme이다. 누르면 고른 값을 저장해 다음에도 유지한다.
+const dark = ref(document.documentElement.dataset.theme === "dark");
+
+function toggleTheme() {
+  dark.value = !dark.value;
+  const theme = dark.value ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("theme", theme);
+}
 
 async function logout() {
   await auth.logout();
@@ -32,6 +43,15 @@ async function logout() {
       </nav>
 
       <div class="side">
+        <button
+          type="button"
+          class="link"
+          aria-label="다크 모드"
+          :aria-pressed="dark"
+          @click="toggleTheme"
+        >
+          {{ dark ? "☀️" : "🌙" }}
+        </button>
         <template v-if="auth.isLoggedIn">
           <RouterLink :to="{ name: 'mypage' }">{{ auth.member?.nickname }}</RouterLink>
           <button type="button" class="link" @click="logout">로그아웃</button>
