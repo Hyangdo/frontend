@@ -130,7 +130,11 @@ onMounted(async () => {
           const day = point.dayNo ?? 1;
           days.set(day, [...(days.get(day) ?? []), point]);
         }
-        const lines: GeoJSON.Feature[] = [];
+        const lines: {
+          type: "Feature";
+          properties: { color: string };
+          geometry: { type: "LineString"; coordinates: number[][] };
+        }[] = [];
         route.setData({ type: "FeatureCollection", features: lines });
         for (const [day, stops] of days) {
           const color = colors[day - 1] ?? colors[0]!;
