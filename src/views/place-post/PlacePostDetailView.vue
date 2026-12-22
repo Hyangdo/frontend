@@ -15,6 +15,7 @@ import CommentSection from "@/components/CommentSection.vue";
 import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import EntryCard from "@/components/EntryCard.vue";
 import BaseMap from "@/components/BaseMap.vue";
+import StreetView from "@/components/StreetView.vue";
 import { SIDO } from "@/constants/sido";
 import { kakaoRouteUrl } from "@/lib/kakaoLinks";
 import { useAuthStore } from "@/stores/auth";
@@ -197,6 +198,8 @@ async function openCart() {
         </div>
         <BaseMap v-if="point" :center="point" :points="[]" :selection="point" />
       </section>
+
+      <StreetView v-if="point" :key="post.postId" :point="point" />
 
       <section v-if="relatedCourses.length" class="related" aria-label="이 장소가 담긴 길">
         <h2>이 장소가 담긴 길</h2>

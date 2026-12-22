@@ -20,8 +20,31 @@ interface PlaceDocument {
   x: string;
   y: string;
 }
+interface Coordinate {
+  getLat(): number;
+  getLng(): number;
+}
+interface Roadview {
+  setPanoId(panoId: number, position: Coordinate): void;
+  /** 사진을 찍은 자리 */
+  getPosition(): Coordinate;
+  /** pan은 바라보는 방향(북쪽이 0, 시계 방향), tilt는 위아래 각도 */
+  setViewpoint(viewpoint: { pan: number; tilt: number; zoom: number }): void;
+}
 interface Maps {
   load(callback: () => void): void;
+  event: { addListener(target: Roadview, event: "init", listener: () => void): void };
+  LatLng: new (lat: number, lng: number) => Coordinate;
+  /** 거리 사진(로드뷰). 파노라마 ID와 그 좌표를 주면 그 자리의 사진을 보여준다. */
+  Roadview: new (element: HTMLElement) => Roadview;
+  RoadviewClient: new () => {
+    /** 반경(m) 안에서 가장 가까운 파노라마 ID. 없으면 null. */
+    getNearestPanoId(
+      position: Coordinate,
+      radius: number,
+      callback: (panoId: number | null) => void,
+    ): void;
+  };
   services: {
     Places: new () => {
       keywordSearch(
@@ -40,7 +63,7 @@ declare global {
 }
 let loading: Promise<Maps> | undefined;
 
-// 지도는 BaseMap(MapLibre)이 그린다. 카카오 SDK는 장소 검색(services)에만 쓴다.
+// 지도는 BaseMap(MapLibre)이 그린다. 카카오 SDK는 장소 검색(services)과 거리 보기(로드뷰)에 쓴다.
 // 여러 화면에서 같은 SDK를 공유하고 실패한 경우 다음 진입 때 다시 시도한다.
 export function loadMaps(): Promise<Maps> {
   if (loading) return loading;
