@@ -49,8 +49,8 @@ async function logout() {
 
 <style scoped>
 .app-header {
-  background: var(--indbg);
-  color: #fff;
+  background: var(--color-surface-inverse);
+  color: var(--color-text-inverse);
 }
 
 .bar {
@@ -69,7 +69,7 @@ async function logout() {
 
 a,
 .link {
-  color: #fff;
+  color: inherit;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -98,6 +98,6 @@ a,
 }
 
 .menu a.router-link-active {
-  background: rgb(255 255 255 / 18%);
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }
 </style>

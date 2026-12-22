@@ -52,17 +52,17 @@ nav {
 }
 a {
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   text-decoration: none;
-  background: var(--card);
+  background: var(--color-surface);
 }
 .sub a {
   padding: 5px 12px;
   font-size: var(--text-sm);
 }
 a[aria-current] {
-  background: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 </style>

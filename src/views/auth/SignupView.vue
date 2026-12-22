@@ -181,7 +181,7 @@ label {
 .ok {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--ind);
+  color: var(--color-success);
 }
 
 .center {

@@ -149,7 +149,7 @@ table {
 th,
 td {
   padding: 10px 8px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
@@ -157,7 +157,7 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 th {
-  color: var(--mute);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -165,7 +165,7 @@ th {
 .rank {
   font-family: var(--font-title);
   font-size: 20px;
-  color: var(--ind);
+  color: var(--color-text-brand);
 }
 td a {
   color: inherit;

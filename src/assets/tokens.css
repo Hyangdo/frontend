@@ -1,0 +1,157 @@
+/* 향도 컬러 토큰
+   브랜드 색: 먹 #1C1C1E · 황토 #C08A3E · 한지 #F5F0E6
+   1단계 원시 토큰(--hd-*)은 값만 담고, 컴포넌트는 2단계 의미 토큰(--color-*)만 씁니다. */
+
+:root {
+  /* ── 원시 토큰: 먹 (따뜻한 무채색) ── */
+  --hd-ink-0: #fffdf8;
+  --hd-ink-50: #f5f0e6; /* 한지 */
+  --hd-ink-100: #ede7da;
+  --hd-ink-200: #e3ddd0;
+  --hd-ink-300: #b5aea1;
+  --hd-ink-400: #8a8378;
+  --hd-ink-500: #6f6b63;
+  --hd-ink-600: #57544e;
+  --hd-ink-800: #2e2e31;
+  --hd-ink-900: #1e1e20;
+  --hd-ink-950: #1c1c1e; /* 먹 */
+  --hd-ink-1000: #151516;
+
+  /* ── 원시 토큰: 황토 ── */
+  --hd-ocher-50: #fbf3e4;
+  --hd-ocher-100: #f3e2c2;
+  --hd-ocher-300: #d9a55a;
+  --hd-ocher-500: #c08a3e; /* 황토 */
+  --hd-ocher-600: #9a6a28;
+  --hd-ocher-650: #8f5f1f;
+  --hd-ocher-700: #7a5320;
+
+  /* ── 원시 토큰: 상태와 카테고리 ── */
+  --hd-pine-600: #256b4a;
+  --hd-pine-300: #7cc29c;
+  --hd-pine-50: #e3efe6;
+  --hd-pine-950: #17281f;
+  --hd-clay-600: #a8321f;
+  --hd-clay-300: #f08a78;
+  --hd-clay-50: #f8e4de;
+  --hd-clay-950: #2e1814;
+  --hd-clay-500: #c9442f;
+  --hd-amber-700: #8a5a00;
+  --hd-amber-300: #e5b94e;
+  --hd-amber-50: #fbefc4;
+  --hd-amber-950: #2b2310;
+  --hd-indigo-600: #1f4e86;
+  --hd-indigo-300: #8db4e8;
+  --hd-indigo-50: #e2eaf4;
+  --hd-indigo-950: #152131;
+  --hd-persimmon-600: #b4501a;
+  --hd-persimmon-300: #f0975f;
+
+  /* ── 의미 토큰: 배경 ── */
+  --color-bg: var(--hd-ink-50); /* 페이지 바탕 */
+  --color-bg-subtle: var(--hd-ink-100); /* 구역 구분, 입력창 바탕 */
+  --color-surface: var(--hd-ink-0); /* 카드, 게시글 */
+  --color-surface-inverse: var(--hd-ink-950); /* 푸터, 토스트 */
+  --color-overlay: rgb(28 28 30 / 0.5); /* 모달 뒤 */
+
+  /* ── 의미 토큰: 글자 ── */
+  --color-text: var(--hd-ink-950); /* 본문 */
+  --color-text-secondary: var(--hd-ink-600); /* 보조 설명 */
+  --color-text-muted: var(--hd-ink-500); /* 날짜, 조회수 */
+  --color-text-disabled: var(--hd-ink-300);
+  --color-text-inverse: var(--hd-ink-50); /* 어두운 면 위 글자 */
+  --color-text-brand: var(--hd-ocher-700); /* 링크, 강조 글자 */
+
+  /* ── 의미 토큰: 선 ── */
+  --color-border: var(--hd-ink-200); /* 카드, 구분선 */
+  --color-border-strong: var(--hd-ink-300);
+  --color-border-control: var(--hd-ink-400); /* 입력창, 체크박스 테두리 (바탕 대비 3:1 이상) */
+  --color-focus-ring: var(--hd-ocher-600);
+
+  /* ── 의미 토큰: 동작 ── */
+  --color-action-primary: var(--hd-ink-950); /* 주 버튼 */
+  --color-action-primary-hover: #333336;
+  --color-on-action-primary: var(--hd-ink-50);
+  --color-action-accent: var(--hd-ocher-650); /* '코스 만들기' 같은 대표 버튼 하나 */
+  --color-action-accent-hover: var(--hd-ocher-700);
+  --color-on-action-accent: var(--hd-ink-0); /* 짙은 황토 위 밝은 글자 (5.4:1) */
+  --color-action-secondary: var(--hd-ink-100);
+  --color-action-secondary-hover: var(--hd-ink-200);
+  --color-on-action-secondary: var(--hd-ink-950);
+  --color-action-danger: var(--hd-clay-600);
+  --color-on-action-danger: #ffffff;
+  --color-selected-bg: var(--hd-ocher-50); /* 선택된 탭, 현재 메뉴 */
+  --color-selected-border: var(--hd-ocher-500);
+
+  /* ── 의미 토큰: 상태 ── */
+  --color-success: var(--hd-pine-600);
+  --color-success-bg: var(--hd-pine-50);
+  --color-warning: var(--hd-amber-700);
+  --color-warning-bg: var(--hd-amber-50);
+  --color-danger: var(--hd-clay-600);
+  --color-danger-bg: var(--hd-clay-50);
+  --color-info: var(--hd-indigo-600);
+  --color-info-bg: var(--hd-indigo-50);
+
+  /* ── 의미 토큰: 서비스 고유 ── */
+  --color-rank-first: var(--hd-ocher-650); /* 랭킹 1위 배지 (원형) */
+  --color-on-rank-first: var(--hd-ink-0);
+  --color-rank-rest: var(--hd-ink-100); /* 랭킹 2위 이하 배지 */
+  --color-on-rank-rest: var(--hd-ink-950);
+  --color-like: var(--hd-clay-600); /* 좋아요 */
+  --color-category-spot: var(--hd-indigo-600); /* 여행지 */
+  --color-category-food: var(--hd-persimmon-600); /* 맛집 */
+  --color-category-goods: var(--hd-pine-600); /* 특산물 */
+}
+
+[data-theme="dark"] {
+  --color-bg: var(--hd-ink-1000);
+  --color-bg-subtle: #101011;
+  --color-surface: var(--hd-ink-900);
+  --color-surface-inverse: var(--hd-ink-50);
+  --color-overlay: rgb(0 0 0 / 0.6);
+
+  --color-text: var(--hd-ink-50);
+  --color-text-secondary: #b8b3a8;
+  --color-text-muted: #958f85;
+  --color-text-disabled: #5a5a5f;
+  --color-text-inverse: var(--hd-ink-950);
+  --color-text-brand: var(--hd-ocher-300);
+
+  --color-border: var(--hd-ink-800);
+  --color-border-strong: #5a5a5f;
+  --color-border-control: #737379;
+  --color-focus-ring: var(--hd-ocher-300);
+
+  --color-action-primary: var(--hd-ink-50);
+  --color-action-primary-hover: var(--hd-ink-200);
+  --color-on-action-primary: var(--hd-ink-950);
+  --color-action-accent: var(--hd-ocher-300);
+  --color-action-accent-hover: var(--hd-ocher-500);
+  --color-on-action-accent: var(--hd-ink-950);
+  --color-action-secondary: #28282b;
+  --color-action-secondary-hover: #333336;
+  --color-on-action-secondary: var(--hd-ink-50);
+  --color-action-danger: var(--hd-clay-500);
+  --color-on-action-danger: #ffffff;
+  --color-selected-bg: #2a2114;
+  --color-selected-border: var(--hd-ocher-300);
+
+  --color-success: var(--hd-pine-300);
+  --color-success-bg: var(--hd-pine-950);
+  --color-warning: var(--hd-amber-300);
+  --color-warning-bg: var(--hd-amber-950);
+  --color-danger: var(--hd-clay-300);
+  --color-danger-bg: var(--hd-clay-950);
+  --color-info: var(--hd-indigo-300);
+  --color-info-bg: var(--hd-indigo-950);
+
+  --color-rank-first: var(--hd-ocher-300);
+  --color-on-rank-first: var(--hd-ink-950);
+  --color-rank-rest: #28282b;
+  --color-on-rank-rest: var(--hd-ink-50);
+  --color-like: var(--hd-clay-300);
+  --color-category-spot: var(--hd-indigo-300);
+  --color-category-food: var(--hd-persimmon-300);
+  --color-category-goods: var(--hd-pine-300);
+}

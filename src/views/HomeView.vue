@@ -222,7 +222,7 @@ h2 {
   align-items: start;
 }
 .now {
-  color: var(--acc);
+  color: var(--color-text-brand);
   font-weight: 700;
 }
 .route-detail p {
@@ -238,9 +238,9 @@ h2 {
   padding: 0;
 }
 [aria-pressed="true"] {
-  background: var(--indbg);
-  border-color: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  border-color: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 .empty {
   display: grid;
@@ -262,17 +262,17 @@ h2 {
   display: grid;
   gap: 8px;
   height: 100%;
-  color: var(--ink);
+  color: var(--color-text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .place:hover {
-  border-color: var(--ind);
+  border-color: var(--color-selected-border);
 }
 .rank {
   font-family: var(--font-title);
   font-size: 24px;
-  color: var(--acc);
+  color: var(--color-text-brand);
 }
 .stories {
   margin: 0;
@@ -284,7 +284,7 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-border);
 }
 .stories li:last-child {
   border-bottom: 0;

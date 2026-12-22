@@ -93,10 +93,10 @@ li button {
   text-align: left;
 }
 li button:hover {
-  border-color: var(--ind);
+  border-color: var(--color-selected-border);
 }
 [role="alert"] {
-  color: var(--acc);
+  color: var(--color-danger);
   font-size: var(--text-sm);
 }
 </style>

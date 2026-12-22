@@ -27,12 +27,12 @@ defineProps<{
 .entry {
   display: grid;
   gap: 6px;
-  color: var(--ink);
+  color: var(--color-text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .entry:hover {
-  border-color: var(--ind);
+  border-color: var(--color-selected-border);
 }
 strong {
   font-size: var(--text-lg);

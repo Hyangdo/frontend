@@ -93,7 +93,7 @@ watch(
   justify-content: space-between;
   gap: 12px;
   padding: 12px 4px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-border);
 }
 .list li:last-child {
   border-bottom: 0;

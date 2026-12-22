@@ -225,7 +225,7 @@ dl {
 }
 
 dt {
-  color: var(--mute);
+  color: var(--color-text-muted);
 }
 
 dd {
@@ -247,7 +247,7 @@ p {
 }
 
 .ok {
-  color: var(--ind);
+  color: var(--color-success);
   font-size: var(--text-sm);
 }
 </style>

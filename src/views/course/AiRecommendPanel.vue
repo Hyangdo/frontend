@@ -209,8 +209,8 @@ label {
   font-size: var(--text-sm);
 }
 .mic[aria-pressed="true"] {
-  border-color: var(--acc);
-  color: var(--acc);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 .days select {
   max-width: 140px;

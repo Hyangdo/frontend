@@ -246,8 +246,8 @@ h1 {
   margin-left: auto;
 }
 [aria-pressed="true"] {
-  background: var(--indbg);
-  color: white;
+  background: var(--color-action-primary);
+  color: var(--color-on-action-primary);
 }
 .layout {
   display: grid;
@@ -277,8 +277,9 @@ section {
   cursor: pointer;
 }
 .stop.active {
-  border-color: var(--acc);
-  box-shadow: 0 0 0 2px var(--acc);
+  border-color: var(--color-selected-border);
+  box-shadow: 0 0 0 2px var(--color-selected-border);
+  background: var(--color-selected-bg);
 }
 .play {
   width: 100%;
@@ -294,7 +295,7 @@ section {
   flex: none;
   font-family: var(--font-title);
   font-size: var(--text-lg);
-  color: var(--ind);
+  color: var(--color-text-brand);
 }
 .body {
   flex: 1;
@@ -304,7 +305,7 @@ section {
   font-size: var(--text-sm);
 }
 .stop:hover {
-  border-color: var(--ind);
+  border-color: var(--color-selected-border);
 }
 .stop strong,
 .stop .muted,
