@@ -267,13 +267,13 @@ watch(
   { immediate: true },
 );
 
-// 길 위의 이야기: 자유게시판 최신 글 3개
+// 길 위의 이야기: 자유게시판 최신 글 8개. 넓은 화면은 두 단으로 다 보이고, 좁은 화면은 앞의 4개만
 const stories = ref<FreePostSummary[]>();
 const storiesFailed = ref(false);
 async function loadStories() {
   storiesFailed.value = false;
   try {
-    stories.value = (await listFreePosts({ size: 3 })).items;
+    stories.value = (await listFreePosts({ size: 8 })).items;
   } catch {
     storiesFailed.value = true;
   }
@@ -442,25 +442,31 @@ void loadStories();
       </ol>
     </section>
 
-    <section class="wrap block">
-      <div class="row head">
-        <h2>길 위의 이야기</h2>
-        <RouterLink :to="{ name: 'board', query: { tab: 'free' } }">더 보기</RouterLink>
-      </div>
+    <!-- 길 위의 이야기: 같은 짜임. 카드 없이 얇은 선으로 나눈 목록 -->
+    <section class="spread" aria-labelledby="stories-title">
+      <header class="spread-head">
+        <h2 id="stories-title" class="label">[ 길 위의 이야기 ]</h2>
+        <RouterLink class="label" :to="{ name: 'board', query: { tab: 'free' } }"
+          >[ 더 보기 + ]</RouterLink
+        >
+      </header>
       <div v-if="storiesFailed">
         <p role="alert">자유게시판 글을 불러오지 못했습니다.</p>
         <button type="button" @click="loadStories">다시 시도</button>
       </div>
       <p v-else-if="!stories" role="status">자유게시판 글을 불러오는 중…</p>
       <p v-else-if="stories.length === 0" class="muted">아직 글이 없습니다.</p>
-      <ul v-else class="card stories">
-        <li v-for="post in stories" :key="post.freePostId">
-          <RouterLink :to="{ name: 'free-post-detail', params: { id: post.freePostId } }">{{
-            post.title
-          }}</RouterLink>
-          <span class="muted">{{ SIDO[post.sidoCode] }} · {{ post.author.nickname }}</span>
+      <ol v-else class="stories">
+        <li v-for="(post, index) in stories" :key="post.freePostId">
+          <RouterLink :to="{ name: 'free-post-detail', params: { id: post.freePostId } }">
+            <span class="label">{{ String(index + 1).padStart(2, "0") }}</span>
+            <strong>{{ post.title }}</strong>
+            <span class="label">{{ SIDO[post.sidoCode] }} · {{ post.author.nickname }}</span>
+            <span class="label">{{ post.createdAt.slice(0, 10).replaceAll("-", ".") }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg>
+          </RouterLink>
         </li>
-      </ul>
+      </ol>
     </section>
   </div>
 </template>
@@ -484,9 +490,6 @@ void loadStories();
 }
 h2 {
   margin: 0;
-}
-.head {
-  justify-content: space-between;
 }
 /* 추천 여행 루트 */
 .showcase {
@@ -864,7 +867,8 @@ a.label:hover {
   line-height: 1.35;
 }
 /* 가리키면 화살표가 나가는 쪽으로 살짝 움직인다 */
-.text svg {
+.text svg,
+.stories svg {
   flex: none;
   width: 16px;
   height: 16px;
@@ -877,7 +881,8 @@ a.label:hover {
     transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
     stroke 0.3s ease;
 }
-.place:hover .text svg {
+.place:hover .text svg,
+.stories a:hover svg {
   stroke: var(--color-text);
   transform: translate(1px, -1px);
 }
@@ -890,30 +895,75 @@ a.label:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* 길 위의 이야기. 번호, 명조 제목, 지역과 글쓴이, 날짜, 화살표를 한 줄에. 줄 사이는 얇은 선 */
 .stories {
+  /* 두 단. 번호는 왼쪽 단 01–04, 오른쪽 단 05–08로 위에서 아래로 읽힌다 */
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  column-gap: 48px;
   margin: 0;
-  padding-block: 4px;
+  padding: 0;
   list-style: none;
 }
-.stories li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-.stories li:last-child {
-  border-bottom: 0;
+/* 각 단의 첫 줄을 빼고 위에 얇은 선 */
+.stories li:not(:nth-child(4n + 1)) {
+  border-top: 1px solid var(--color-border);
 }
 .stories a {
-  color: inherit;
-  font-weight: 500;
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) auto 10ch 16px;
+  align-items: baseline;
+  gap: 24px;
+  padding: 14px 0;
+  color: var(--color-text);
   text-decoration: none;
-  overflow-wrap: anywhere;
+}
+.stories strong {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stories svg {
+  align-self: center;
+}
+/* 두 단이 비좁은 폭: 한 단에 앞의 4개만 */
+@media (max-width: 1100px) {
+  .stories {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  .stories li:nth-child(n + 5) {
+    display: none;
+  }
 }
 @media (max-width: 800px) {
   .places {
     grid-template-columns: 1fr;
+  }
+  /* 좁은 화면: 제목 아래에 지역과 글쓴이. 날짜는 나눠 쓸 자리가 없어 뺀다 */
+  .stories a {
+    grid-template-columns: 3ch minmax(0, 1fr) 16px;
+    gap: 4px 12px;
+  }
+  .stories strong {
+    white-space: normal;
+  }
+  .stories a > :nth-child(3) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .stories a > :nth-child(4) {
+    display: none;
+  }
+  .stories svg {
+    grid-row: 1;
+    grid-column: 3;
   }
   /* 좁은 화면: 더미를 아래쪽 가운데에 작게 */
   .pile {
