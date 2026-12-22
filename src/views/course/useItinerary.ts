@@ -65,6 +65,14 @@ export function useItinerary() {
     const [moved] = list.splice(from, 1);
     if (moved) list.splice(to, 0, moved);
   }
+  /** 장소를 다른 일차 끝으로 옮긴다. */
+  function movePlaceToDay(from: number, index: number, to: number) {
+    const source = days.value[from];
+    const target = days.value[to];
+    if (!source || !target || from === to || index < 0 || index >= source.length) return;
+    const [moved] = source.splice(index, 1);
+    if (moved) target.push(moved);
+  }
   function removePlace(d: number, index: number) {
     if (index >= 0) days.value[d]?.splice(index, 1);
   }
@@ -93,6 +101,7 @@ export function useItinerary() {
     removeDay,
     addPlace,
     movePlace,
+    movePlaceToDay,
     removePlace,
     items,
   };

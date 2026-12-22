@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
+import CopyLinkButton from "@/components/CopyLinkButton.vue";
 import KakaoMap from "@/components/KakaoMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
@@ -103,7 +104,13 @@ async function act(action: "like" | "delete") {
         <div class="row">
           <span class="chip">{{ SIDO[course.sidoCode] }}</span>
           <span v-if="course.visibility === 'PRIVATE'" class="chip">나만 보기</span>
-          <span v-for="tag in course.hashtags" :key="tag" class="muted">#{{ tag }}</span>
+          <RouterLink
+            v-for="tag in course.hashtags"
+            :key="tag"
+            class="muted tag"
+            :to="{ name: 'board', query: { tab: 'course', keyword: tag } }"
+            >#{{ tag }}</RouterLink
+          >
         </div>
         <h1>{{ course.title }}</h1>
         <div class="row">
@@ -118,6 +125,7 @@ async function act(action: "like" | "delete") {
             <button :aria-pressed="course.liked" :disabled="busy" @click="act('like')">
               {{ course.liked ? "♥" : "♡" }} 좋아요 {{ course.likeCount }}
             </button>
+            <CopyLinkButton />
             <RouterLink
               class="btn"
               :to="{ name: 'course-maker', query: { copyFrom: course.courseId } }"
@@ -209,6 +217,12 @@ h1 {
 }
 section {
   margin-bottom: 24px;
+}
+.tag {
+  text-decoration: none;
+}
+.tag:hover {
+  text-decoration: underline;
 }
 .stop {
   display: flex;
