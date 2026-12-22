@@ -39,6 +39,17 @@ async function loadCourses() {
 }
 void loadCourses();
 
+/** 카드에 보여줄 장소 사진. 방문 순서대로 넷까지. */
+const photos = computed(() =>
+  [
+    ...new Set(
+      [...(course.value?.items ?? [])]
+        .sort((a, b) => a.dayNo - b.dayNo || a.visitOrder - b.visitOrder)
+        .flatMap((item) => item.imageUrl ?? []),
+    ),
+  ].slice(0, 4),
+);
+
 // 지역별 인기 장소: 지역 탭(?region=, ?sido=)에서 고른 곳의 장소 추천 글 1~3위
 const area = computed(() => readArea(route.query));
 const places = ref<PlacePostSummary[]>();
@@ -123,6 +134,17 @@ void loadStories();
             <p v-for="d in days" :key="d.day">
               <strong>{{ d.day }}일차</strong> {{ d.names.join(" → ") }}
             </p>
+            <!-- 그 길의 장소 사진 몇 장. 꾸밈이라 읽어 주지 않는다. -->
+            <div v-if="photos.length" class="photos">
+              <img
+                v-for="url in photos"
+                :key="url"
+                :src="url"
+                alt=""
+                loading="lazy"
+                @error="($event.target as HTMLImageElement).hidden = true"
+              />
+            </div>
             <div class="row route-actions">
               <RouterLink
                 class="btn main"
@@ -235,6 +257,18 @@ h3 {
 .route-detail p {
   margin: 8px 0 0;
   overflow-wrap: anywhere;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 /* 길 동작은 카드 맨 아래에 붙인다 */
 .route-actions {

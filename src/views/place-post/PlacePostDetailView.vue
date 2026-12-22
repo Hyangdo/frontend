@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
+import { coverOf } from "@/lib/coursePhotos";
 import { toApiError } from "@/api/http";
 import { useResource } from "@/composables/useResource";
 import {
@@ -217,6 +218,7 @@ async function openCart() {
           :key="course.courseId"
           :to="{ name: 'course-detail', params: { id: course.courseId } }"
           :title="course.title"
+          :image="coverOf(course)"
           :chips="[SIDO[course.sidoCode]]"
           :lines="[
             `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${course.author.nickname}`,

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
+import { coverOf } from "@/lib/coursePhotos";
 import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
 import { toApiError } from "@/api/http";
 import { listPlacePosts, type PlacePostSummary } from "@/api/placePosts";
@@ -188,6 +189,7 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
               tags(course.hashtags),
               `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${course.author.nickname} · ${day(course.createdAt)}`,
             ]"
+            :image="coverOf(course)"
           />
         </template>
         <PlaceMapView
