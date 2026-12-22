@@ -24,6 +24,10 @@ interface MapView {
   getCenter(): Coordinate;
   relayout(): void;
   setCenter(point: Coordinate): void;
+  /** 가까우면 부드럽게, 멀면 바로 옮긴다. */
+  panTo(point: Coordinate): void;
+  /** 숫자가 작을수록 확대된다. */
+  setLevel(level: number, options?: { animate?: boolean }): void;
 }
 export interface Pin {
   setMap(map: MapView | null): void;

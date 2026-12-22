@@ -6,6 +6,8 @@ const props = defineProps<{
   points: Stop[];
   selection?: Point;
   fitRoute?: boolean;
+  /** 길 따라가기에서 지금 보여주는 장소. 지도가 그곳으로 다가가 강조하고, 비우면 길 전체로 돌아온다. */
+  spotlight?: Point;
   /** 이름 핀. 누르면 pick으로 key를 알린다. 목록이 바뀌면 모든 핀이 보이게 지도를 맞춘다. */
   markers?: Marker[];
 }>();
@@ -81,6 +83,36 @@ onMounted(async () => {
       },
       { deep: true, immediate: true },
     );
+    // 길 따라가기: 지금 장소로 다가가 강조한다. 끝나면 길 전체가 보이게 돌아온다.
+    const SPOT_LEVEL = 6;
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const fitAll = () => {
+      if (props.points.length < 2) return;
+      const bounds = new maps.LatLngBounds();
+      props.points.forEach((point) => bounds.extend(position(point)));
+      map.setBounds(bounds);
+    };
+    const stopSpotlight = watch(
+      () => props.spotlight,
+      (point, before, cleanup) => {
+        if (!point) {
+          if (before) fitAll();
+          return;
+        }
+        // 처음에만 확대한다. 움직임 줄이기를 켠 기기에서는 부드러운 이동 없이 바로 옮긴다.
+        if (!before) map.setLevel(SPOT_LEVEL, { animate: !calm });
+        if (calm) map.setCenter(position(point));
+        else map.panTo(position(point));
+        const ring = new maps.CustomOverlay({
+          map,
+          position: position(point),
+          yAnchor: 0.5,
+          content:
+            '<span style="display:block;width:52px;height:52px;border-radius:50%;border:4px solid var(--acc);box-shadow:0 0 0 6px #ffffffaa;pointer-events:none"></span>',
+        });
+        cleanup(() => ring.setMap(null));
+      },
+    );
     const markerPins: Pin[] = [];
     let fitted = "";
     const stopMarkers = watch(
@@ -144,6 +176,7 @@ onMounted(async () => {
     dispose = () => {
       observer?.disconnect();
       stopSelection();
+      stopSpotlight();
       stopMarkers();
       markerPins.splice(0).forEach((pin) => pin.setMap(null));
       stopCenter();
