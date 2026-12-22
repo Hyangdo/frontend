@@ -220,8 +220,14 @@ const aiOpen = ref(false);
 const aiPlaces = computed(() =>
   days.value.flatMap((list, d) => list.map((p) => ({ dayNo: d + 1, placeName: p.placeName }))),
 );
+/** AI가 채워 준 직후의 장소 목록. 그 뒤로 직접 고쳤는지 견줄 때 쓴다. */
+const aiApplied = ref("");
+const aiEdited = computed(
+  () => aiApplied.value !== "" && JSON.stringify(items()) !== aiApplied.value,
+);
 function applyAi(result: AiCourseResponse) {
   load(result.items);
+  aiApplied.value = JSON.stringify(items());
   // 사용자가 적어 둔 제목과 해시태그는 그대로 둔다.
   if (!title.value.trim() && result.title) title.value = result.title;
   if (tags.value.length === 0) tags.value = [...result.hashtags];
@@ -383,6 +389,7 @@ async function save() {
         :sido-code="sido"
         :days="days.length"
         :places="aiPlaces"
+        :edited="aiEdited"
         @apply="applyAi"
       />
       <div class="workspace">
