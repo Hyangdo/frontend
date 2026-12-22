@@ -26,18 +26,17 @@ vp dev                # 개발 서버. /api 요청은 백엔드(기본 http://lo
 ```
 src/
   api/         Axios 인스턴스(http.ts), 인터셉터, 공통 타입, 도메인별 API 함수
-  stores/      Pinia 스토어: auth, region, courseDraft
-  router/      화면 목록(SCR-01~24)의 경로와 접근 제어
+  stores/      Pinia 스토어: auth
+  router/      화면 목록(SCR-01~17)의 경로와 접근 제어
   layouts/     공통 레이아웃(상단 메뉴)
   components/  여러 화면이 같이 쓰는 컴포넌트
   views/       화면. 파일마다 화면 ID가 적혀 있다
-  lib/         브라우저 저장소, 익명 식별자 같은 작은 도구
+  lib/         브라우저 저장소, 카카오맵 로더 같은 작은 도구
   assets/      전역 스타일
 ```
 
 ## 화면을 만들 때
 
-- `views/`의 화면은 지금 `ScreenStub`만 그린다. 구현하면서 걷어낸다.
 - API 함수는 `src/api/`에 도메인별 파일로 추가하고 `http`를 쓴다. 토큰 헤더는 인터셉터가 붙인다.
 - 서버 오류 본문은 `toApiError(error)`로 꺼낸다 (`code`, `message`, `fieldErrors`).
 - 회원 전용 화면은 라우트에 `meta: { requiresAuth: true }`를 붙인다.

@@ -32,7 +32,9 @@ const category = computed(() => {
   const value = route.query.category;
   return typeof value === "string" && value in CATEGORY_LABELS ? (value as Category) : undefined;
 });
-const sort = computed(() => (route.query.sort === "score" ? "score" : "latest"));
+const sort = computed<"latest" | "score">(() =>
+  route.query.sort === "score" ? "score" : "latest",
+);
 
 const keyword = ref("");
 const result = ref<Result>();

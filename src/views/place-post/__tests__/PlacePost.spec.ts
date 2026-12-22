@@ -46,7 +46,7 @@ const global = { plugins: [router], stubs: { KakaoMap: true } };
 function signIn(memberId: number, role: "USER" | "ADMIN" = "USER") {
   const auth = useAuthStore();
   auth.token = "token";
-  auth.member = { memberId, loginId: "tester", nickname: "여행자", regionCode: null, role };
+  auth.member = { memberId, loginId: "tester", nickname: "여행자", role };
 }
 
 function notFound() {

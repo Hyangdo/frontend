@@ -30,7 +30,7 @@ const global = { plugins: [router] };
 function signIn(role: "USER" | "ADMIN") {
   const auth = useAuthStore();
   auth.token = "token";
-  auth.member = { memberId: 1, loginId: "tester", nickname: "여행자", regionCode: null, role };
+  auth.member = { memberId: 1, loginId: "tester", nickname: "여행자", role };
 }
 
 beforeEach(() => {

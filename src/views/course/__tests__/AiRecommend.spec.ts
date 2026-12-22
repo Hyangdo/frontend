@@ -26,7 +26,7 @@ beforeEach(async () => {
   setActivePinia(createPinia());
   const auth = useAuthStore();
   auth.token = "token";
-  auth.member = { memberId: 1, loginId: "t", nickname: "여행자", regionCode: null, role: "USER" };
+  auth.member = { memberId: 1, loginId: "t", nickname: "여행자", role: "USER" };
   await router.push("/course-maker");
 });
 

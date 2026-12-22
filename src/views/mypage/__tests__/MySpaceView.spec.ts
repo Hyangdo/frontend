@@ -25,7 +25,6 @@ beforeEach(() => {
     memberId: 1,
     loginId: "gumi01",
     nickname: "금오산지기",
-    regionCode: null,
     role: "USER",
   };
   vi.mocked(listCourses).mockResolvedValue(empty);

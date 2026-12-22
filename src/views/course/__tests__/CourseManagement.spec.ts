@@ -52,7 +52,7 @@ const global = { plugins: [router], stubs: { KakaoMap: true } };
 function signIn(id: number, role: "ADMIN" | "USER" = "USER") {
   const auth = useAuthStore();
   auth.token = "test";
-  auth.member = { memberId: id, nickname: "여행자", role, loginId: "tester", regionCode: null };
+  auth.member = { memberId: id, nickname: "여행자", role, loginId: "tester" };
 }
 beforeEach(async () => {
   vi.resetAllMocks();

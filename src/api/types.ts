@@ -44,49 +44,10 @@ export interface Member {
   memberId: number;
   loginId: string;
   nickname: string;
-  regionCode: string | null;
   role: Role;
 }
 
 /** GET /members/me */
 export interface MemberDetail extends Member {
-  sidoName: string | null;
-  sigunguName: string | null;
   createdAt: string;
-}
-
-export interface Sido {
-  sidoCode: string;
-  sidoName: string;
-}
-
-export interface Sigungu {
-  regionCode: string;
-  sigunguName: string;
-  centerLat: number;
-  centerLng: number;
-}
-
-/** 화면에 표시할 지역. regionCode는 법정동 코드 앞 5자리다. */
-export interface Region {
-  regionCode: string;
-  sidoName: string;
-  sigunguName: string;
-}
-
-export interface CourseItem {
-  order: number;
-  name: string;
-  category: Category;
-  lat: number;
-  lng: number;
-}
-
-/** 길 파일 양식. 다운로드, 게시판 첨부, AI 추천 결과가 같이 쓴다. */
-export interface CourseFile {
-  format: "hyangdo-course";
-  version: 1;
-  courseName: string;
-  regionCode: string;
-  items: CourseItem[];
 }

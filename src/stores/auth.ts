@@ -51,7 +51,6 @@ export const useAuthStore = defineStore("auth", () => {
       memberId: detail.memberId,
       loginId: detail.loginId,
       nickname: detail.nickname,
-      regionCode: detail.regionCode,
       role: detail.role,
     });
   }
