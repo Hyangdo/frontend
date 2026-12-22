@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { fieldErrorMap, toApiError } from "@/api/http";
+import ArrowIcon from "@/components/ArrowIcon.vue";
 import { checkLoginId, signup } from "@/api/members";
 import { LOGIN_ID_HINT, LOGIN_ID_RULE, PASSWORD_HINT, PASSWORD_RULE } from "@/lib/memberRules";
 
@@ -86,15 +87,18 @@ async function submit() {
 </script>
 
 <template>
-  <section class="wrap auth">
-    <form class="card auth-form" @submit.prevent="submit">
+  <!-- 로그인과 같은 가운데 한 단 -->
+  <div class="auth">
+    <form @submit.prevent="submit">
       <h1>회원가입</h1>
+      <p class="sub">향도에서 나만의 길을 그리고 나눠 보세요</p>
 
-      <label for="signup-login-id">아이디</label>
+      <label class="label" for="signup-login-id">아이디</label>
       <div class="id-row">
         <input
           id="signup-login-id"
           v-model="loginId"
+          class="pen"
           name="loginId"
           autocomplete="username"
           required
@@ -108,10 +112,11 @@ async function submit() {
       <p v-if="idMessage" :class="idChecked ? 'ok' : 'error'" role="status">{{ idMessage }}</p>
       <p v-if="fieldErrors.loginId" class="error">{{ fieldErrors.loginId }}</p>
 
-      <label>
-        비밀번호
+      <label class="field">
+        <span class="label">비밀번호</span>
         <input
           v-model="password"
+          class="pen"
           name="password"
           type="password"
           autocomplete="new-password"
@@ -121,10 +126,11 @@ async function submit() {
       <p :class="password && !passwordValid ? 'error' : 'muted'">{{ PASSWORD_HINT }}</p>
       <p v-if="fieldErrors.password" class="error">{{ fieldErrors.password }}</p>
 
-      <label>
-        비밀번호 확인
+      <label class="field">
+        <span class="label">비밀번호 확인</span>
         <input
           v-model="passwordConfirm"
+          class="pen"
           name="passwordConfirm"
           type="password"
           autocomplete="new-password"
@@ -133,59 +139,86 @@ async function submit() {
       </label>
       <p v-if="passwordMismatch" class="error">비밀번호가 서로 다릅니다.</p>
 
-      <label>
-        닉네임
-        <input v-model="nickname" name="nickname" autocomplete="nickname" required />
+      <label class="field">
+        <span class="label">닉네임</span>
+        <input v-model="nickname" class="pen" name="nickname" autocomplete="nickname" required />
       </label>
       <p v-if="fieldErrors.nickname" class="error">{{ fieldErrors.nickname }}</p>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <button type="submit" class="pri" :disabled="!canSubmit">가입하기</button>
-      <p class="muted center">
-        이미 회원이라면 <RouterLink :to="{ name: 'login' }">로그인</RouterLink>
+      <button type="submit" class="main wide" :disabled="!canSubmit">가입하기</button>
+      <p class="swap">
+        이미 회원이라면
+        <RouterLink :to="{ name: 'login' }">로그인 <ArrowIcon /></RouterLink>
       </p>
     </form>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+/* 다른 화면의 구역처럼 상단바 바로 아래 먹선에서 시작하고, 가운데 좁은 한 단에 적는다 */
 .auth {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--header-height) - 64px);
+  margin: 0 16px 64px;
   padding-block: 48px;
+  border-top: 1px solid var(--color-rule);
 }
-
-.auth-form {
+form {
   display: grid;
-  gap: 12px;
-  max-width: 420px;
-  margin-inline: auto;
-  padding: 24px;
+  gap: 16px;
+  width: min(100%, 24rem);
 }
-
-label {
+h1 {
+  margin: 0;
+  font-size: var(--text-3xl);
+}
+p {
+  margin: 0;
+}
+.sub {
+  margin-bottom: 12px;
+  color: var(--color-text-muted);
+}
+.field {
   display: grid;
+  gap: 2px;
+}
+.field > .label,
+label.label {
+  color: var(--color-text-muted);
+}
+/* 칸을 채우는 먹 버튼 */
+.wide {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
+/* 로그인과 회원가입을 오가는 줄 */
+.swap {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.swap a {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  font-weight: 500;
+  color: var(--color-text);
 }
-
+/* 아이디 칸과 중복 확인 버튼을 한 줄에. 라벨 바로 아래에 붙인다 */
 .id-row {
   display: flex;
+  align-items: end;
   gap: 8px;
-  margin-top: -8px;
+  margin-top: -14px;
 }
-
 .id-row button {
   flex: none;
 }
-
 .ok {
-  margin: 0;
-  font-size: var(--text-sm);
   color: var(--color-success);
-}
-
-.center {
-  margin: 0;
-  text-align: center;
+  font-size: var(--text-sm);
 }
 </style>
