@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { recommendCourse, type AiCourseResponse } from "@/api/ai";
 import { toApiError } from "@/api/http";
+import { useSpeechInput } from "@/composables/useSpeechInput";
 import { SIDO, type SidoCode } from "@/constants/sido";
 
 // 길 만들기의 ‘AI 추천 받기’ 입력 창. 시·도는 길 만들기에서 고른 값을 쓰고, 일차 수는 여기서 고른다.
@@ -21,7 +22,36 @@ const FALLBACK: Record<string, string> = {
   AI_BAD_RESPONSE: "AI 응답에서 쓸 수 있는 장소를 찾지 못했습니다. 조건을 바꿔 다시 시도해 주세요.",
 };
 
+const MAX_PROMPT = 500;
+/** 자주 쓰는 여행 조건. 누르면 조건 글 끝에 덧붙인다. */
+const QUICK = [
+  "부모님과",
+  "아이와",
+  "혼자",
+  "뚜벅이",
+  "맛집 위주",
+  "여유롭게",
+  "사진 찍기 좋은 곳",
+];
+
 const prompt = ref("");
+function addQuick(text: string) {
+  if (prompt.value.includes(text)) return;
+  const joined = prompt.value.trim() ? `${prompt.value.trim()}, ${text}` : text;
+  if (joined.length <= MAX_PROMPT) prompt.value = joined;
+  promptError.value = "";
+}
+
+// 말로 입력: 말하기 전에 적어 둔 글 뒤에 들은 문장을 이어 붙인다.
+let spokenAfter = "";
+const speech = useSpeechInput((text) => {
+  prompt.value = [spokenAfter, text].filter(Boolean).join(" ").slice(0, MAX_PROMPT);
+  promptError.value = "";
+});
+function toggleSpeech() {
+  if (!speech.listening.value) spokenAfter = prompt.value.trim();
+  speech.toggle();
+}
 const loading = ref(false);
 const error = ref("");
 const promptError = ref("");
@@ -109,6 +139,29 @@ async function request() {
         :disabled="loading"
       ></textarea>
     </label>
+    <div class="row quick">
+      <button
+        v-for="text in QUICK"
+        :key="text"
+        type="button"
+        class="chip"
+        :disabled="loading"
+        @click="addQuick(text)"
+      >
+        + {{ text }}
+      </button>
+      <button
+        v-if="speech.supported"
+        type="button"
+        class="mic"
+        :aria-pressed="speech.listening.value"
+        :disabled="loading"
+        @click="toggleSpeech"
+      >
+        {{ speech.listening.value ? "● 듣는 중… 누르면 멈춤" : "🎤 말로 입력" }}
+      </button>
+    </div>
+    <small v-if="speech.error.value" role="alert">{{ speech.error.value }}</small>
     <small v-if="promptError" role="alert">{{ promptError }}</small>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="row">
@@ -140,6 +193,24 @@ label {
 }
 .row {
   justify-content: flex-end;
+}
+.quick {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.quick .chip {
+  min-height: 32px;
+  border: 0;
+  cursor: pointer;
+}
+.mic {
+  min-height: 32px;
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+.mic[aria-pressed="true"] {
+  border-color: var(--acc);
+  color: var(--acc);
 }
 .days select {
   max-width: 140px;

@@ -154,3 +154,59 @@ it("담은 장소가 있으면 AI를 부르기 전에 묻고, 취소하면 부�
   expect(confirm.mock.calls[0]?.[0]).toContain("직접 고친");
   w.unmount();
 });
+
+it("조건 버튼은 조건 글에 덧붙이고, 음성 인식이 없는 브라우저에서는 마이크를 숨긴다", async () => {
+  const w = await openPanel();
+  expect(w.find(".mic").exists()).toBe(false);
+  const quick = (text: string) => w.findAll(".quick .chip").find((b) => b.text() === `+ ${text}`)!;
+  await quick("부모님과").trigger("click");
+  await quick("맛집 위주").trigger("click");
+  await quick("부모님과").trigger("click");
+  expect((w.get("textarea[name=prompt]").element as HTMLTextAreaElement).value).toBe(
+    "부모님과, 맛집 위주",
+  );
+  w.unmount();
+});
+
+it("말로 입력하면 적어 둔 글 뒤에 들은 문장을 이어 붙인다", async () => {
+  // 브라우저의 음성 인식을 흉내 낸다. start하면 한 문장을 들려주고 끝낸다.
+  class FakeRecognizer {
+    static last: FakeRecognizer;
+    lang = "";
+    interimResults = false;
+    continuous = true;
+    onresult: ((event: unknown) => void) | null = null;
+    onerror: ((event: { error: string }) => void) | null = null;
+    onend: (() => void) | null = null;
+    start = vi.fn(() => {
+      FakeRecognizer.last = this;
+    });
+    stop = vi.fn(() => this.onend?.());
+    abort = vi.fn();
+  }
+  vi.stubGlobal("webkitSpeechRecognition", FakeRecognizer);
+  const w = await openPanel();
+  await w.get("textarea[name=prompt]").setValue("부모님과");
+  await w.get(".mic").trigger("click");
+  expect(w.get(".mic").text()).toContain("듣는 중");
+  expect(FakeRecognizer.last.lang).toBe("ko-KR");
+
+  FakeRecognizer.last.onresult?.({
+    results: [Object.assign([{ transcript: " 많이 걷지 않는 길 " }], { isFinal: true })],
+  });
+  FakeRecognizer.last.onend?.();
+  await flushPromises();
+  expect((w.get("textarea[name=prompt]").element as HTMLTextAreaElement).value).toBe(
+    "부모님과 많이 걷지 않는 길",
+  );
+  expect(w.get(".mic").text()).toContain("말로 입력");
+
+  // 권한이 없으면 안내한다. 글 입력은 그대로 쓸 수 있다.
+  await w.get(".mic").trigger("click");
+  FakeRecognizer.last.onerror?.({ error: "not-allowed" });
+  FakeRecognizer.last.onend?.();
+  await flushPromises();
+  expect(w.text()).toContain("마이크 사용을 허용해 주세요");
+  w.unmount();
+  vi.unstubAllGlobals();
+});
