@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { nextTick, computed, onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import KakaoMap from "@/components/KakaoMap.vue";
 import { SIDO_CENTERS, type SidoCode } from "@/constants/sido";
 import type { PlaceResult, Point } from "@/lib/kakaoMaps";
@@ -11,6 +11,7 @@ import { toApiError } from "@/api/http";
 import type { AiCourseResponse } from "@/api/ai";
 import { getPlacePost, type PlacePostSummary } from "@/api/placePosts";
 import { useItinerary, domestic, MAX_PLACES } from "./useItinerary";
+import { clearDraft, readDraft, writeDraft, type CourseDraft } from "./courseDraft";
 import AiRecommendPanel from "./AiRecommendPanel.vue";
 import CourseMetaForm from "./CourseMetaForm.vue";
 import DayPlan from "./DayPlan.vue";
@@ -43,7 +44,75 @@ watch(sido, (code) => {
   if (code) center.value = { ...SIDO_CENTERS[code] };
   selection.value = undefined;
   errors.value.point = "";
+  if (code) errors.value.sidoCode = "";
 });
+// 고친 항목의 오류 문구는 바로 지운다.
+watch(title, (value) => {
+  if (value.trim()) errors.value.title = "";
+});
+watch(
+  () => stops.value.length,
+  (count) => {
+    if (count) errors.value.items = "";
+  },
+);
+
+const isNew = computed(() => props.editId === undefined);
+/** 지금 입력한 내용. 자동 저장과 고친 내용 확인에 쓴다. */
+const snapshot = () => ({
+  title: title.value,
+  sidoCode: sido.value,
+  visibility: visibility.value,
+  hashtags: [...tags.value],
+  items: items(),
+});
+/** 이전에 쓰다 만 길. 이어서 쓸지 지울지 고를 때까지 자동 저장을 멈춘다. */
+const pendingDraft = ref<CourseDraft | null>(null);
+/** 저장을 마쳤다. 화면을 떠나는 동안 다시 자동 저장하거나 묻지 않는다. */
+let saved = false;
+/** 수정 화면에서 불러온 원본. 고친 내용이 있는지 견줄 때 쓴다. */
+const original = ref("");
+/** 따라 하는 원래 길 */
+const copied = ref<{ title: string; nickname: string }>();
+
+function restoreDraft() {
+  const draft = pendingDraft.value;
+  if (!draft) return;
+  title.value = draft.title;
+  sido.value = draft.sidoCode;
+  visibility.value = draft.visibility;
+  tags.value = [...draft.hashtags];
+  load(draft.items);
+  copied.value = undefined;
+  pendingDraft.value = null;
+  void nextTick(() => {
+    if (draft.items[0]) focus(draft.items[0]);
+  });
+}
+function discardDraft() {
+  clearDraft();
+  pendingDraft.value = null;
+}
+// 새 길은 쓰는 동안 계속 브라우저에 저장한다. 비어 있으면 지운다.
+watch(
+  [title, sido, visibility, tags, days],
+  () => {
+    if (!isNew.value || pendingDraft.value || loading.value || saved) return;
+    const now = snapshot();
+    if (!now.title.trim() && !now.hashtags.length && !now.items.length) clearDraft();
+    else writeDraft(now);
+  },
+  { deep: true },
+);
+// 수정 화면은 서버에 원본이 있으므로 자동 저장 대신 떠나기 전에 확인한다.
+const dirty = () =>
+  !isNew.value && !saved && original.value !== "" && JSON.stringify(snapshot()) !== original.value;
+onBeforeRouteLeave(() => !dirty() || window.confirm("고친 내용을 저장하지 않고 나갈까요?"));
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (dirty()) event.preventDefault();
+}
+window.addEventListener("beforeunload", warnBeforeUnload);
+onBeforeUnmount(() => window.removeEventListener("beforeunload", warnBeforeUnload));
 const loading = ref(false);
 const loadError = ref("");
 watch(
@@ -60,6 +129,10 @@ watch(
     visibility.value = "PUBLIC";
     sido.value = undefined;
     loading.value = false;
+    original.value = "";
+    copied.value = undefined;
+    saved = false;
+    pendingDraft.value = id === undefined ? readDraft() : null;
     if (id === undefined) {
       const controller = new AbortController();
       cleanup(() => controller.abort());
@@ -89,6 +162,7 @@ watch(
       load(course.items);
       await nextTick();
       if (!controller.signal.aborted && course.items[0]) focus(course.items[0]);
+      original.value = JSON.stringify(snapshot());
       await addPostPlace(controller.signal);
     } catch (error) {
       if (!controller.signal.aborted)
@@ -107,7 +181,8 @@ async function copyCourse(signal: AbortSignal) {
   try {
     const course = await getCourse(Number(raw), signal);
     if (signal.aborted) return;
-    title.value = course.title;
+    // 제목은 비워 둔다. 같은 제목의 길이 생기지 않게 새로 짓게 한다.
+    copied.value = { title: course.title, nickname: course.author.nickname };
     tags.value = [...course.hashtags];
     sido.value = course.sidoCode;
     load(course.items);
@@ -164,12 +239,15 @@ function addRecommended(post: PlacePostSummary) {
   errors.value.items = "";
   focus(post);
 }
-/** 검색에서 고른 장소를 지도에서 누른 것처럼 채운다. 일차에 추가하는 것은 사용자가 한다. */
+/** 검색에서 고른 장소를 선택한 일차 끝에 바로 담는다. 이름은 장소 카드에서 고칠 수 있다. */
 function pickPlace(place: PlaceResult) {
-  select(place);
-  if (!selection.value) return;
-  selection.value = { lat: place.lat, lng: place.lng };
-  name.value = place.name.slice(0, 50);
+  if (!addPlace(place, place.name.slice(0, 50))) {
+    errors.value.point = full.value
+      ? "장소는 30곳까지 담을 수 있습니다."
+      : "국내 위치의 장소만 담을 수 있습니다.";
+    return;
+  }
+  cancelEntry();
   focus(place);
 }
 function select(p: Point) {
@@ -232,6 +310,8 @@ async function save() {
       props.editId === undefined
         ? await createCourse(body)
         : (await updateCourse(Number(props.editId), body)).courseId;
+    saved = true;
+    if (isNew.value) clearDraft();
     await router.replace({ name: "course-detail", params: { id } });
   } catch (error) {
     const api = toApiError(error);
@@ -276,6 +356,20 @@ async function save() {
         </button>
       </header>
       <p v-if="message" role="alert">{{ message }}</p>
+      <div v-if="pendingDraft" class="card notice-bar" role="status">
+        <span>
+          작성하던 길이 있습니다:
+          <strong>{{ pendingDraft.title || "제목 없는 길" }}</strong> ({{
+            pendingDraft.items.length
+          }}곳)
+        </span>
+        <button type="button" class="pri" @click="restoreDraft">이어서 쓰기</button>
+        <button type="button" @click="discardDraft">지우기</button>
+      </div>
+      <p v-if="copied" class="card notice-bar">
+        {{ copied.nickname }}님의 ‘{{ copied.title }}’을(를) 따라 하는 중입니다. 제목을 새로 지어
+        주세요.
+      </p>
       <CourseMetaForm
         ref="meta"
         v-model:title="title"
@@ -334,6 +428,17 @@ header {
 }
 header button:first-of-type {
   margin-left: auto;
+}
+.notice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.notice-bar span {
+  flex: 1;
+  min-width: 200px;
 }
 .workspace {
   display: grid;

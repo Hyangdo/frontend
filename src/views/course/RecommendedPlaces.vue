@@ -10,8 +10,32 @@ import type { Point } from "@/lib/kakaoMaps";
 const props = defineProps<{ sidoCode?: SidoCode; added: Point[]; full: boolean; day: number }>();
 const emit = defineEmits<{ add: [post: PlacePostSummary] }>();
 
+const SIZE = 10;
 const posts = ref<PlacePostSummary[]>();
+const total = ref(0);
+const page = ref(1);
+const loadingMore = ref(false);
 const failed = ref(false);
+
+async function loadMore() {
+  if (!props.sidoCode || loadingMore.value) return;
+  loadingMore.value = true;
+  try {
+    const next = await listPlacePosts({
+      sidoCode: props.sidoCode,
+      sort: "score",
+      size: SIZE,
+      page: page.value + 1,
+    });
+    posts.value = [...(posts.value ?? []), ...next.items];
+    total.value = next.totalCount;
+    page.value += 1;
+  } catch {
+    // 더 보기에 실패해도 이미 보이는 목록은 그대로 둔다.
+  } finally {
+    loadingMore.value = false;
+  }
+}
 
 watch(
   () => props.sidoCode,
@@ -22,11 +46,14 @@ watch(
     const controller = new AbortController();
     cleanup(() => controller.abort());
     try {
-      const page = await listPlacePosts(
-        { sidoCode: code, sort: "score", size: 10 },
+      const result = await listPlacePosts(
+        { sidoCode: code, sort: "score", size: SIZE },
         controller.signal,
       );
-      if (!controller.signal.aborted) posts.value = page.items;
+      if (controller.signal.aborted) return;
+      posts.value = result.items;
+      total.value = result.totalCount;
+      page.value = 1;
     } catch {
       if (!controller.signal.aborted) failed.value = true;
     }
@@ -60,6 +87,15 @@ function isAdded(post: PlacePostSummary) {
         </button>
       </li>
     </ul>
+    <button
+      v-if="posts && posts.length < total"
+      type="button"
+      class="more"
+      :disabled="loadingMore"
+      @click="loadMore"
+    >
+      추천 장소 더 보기
+    </button>
   </section>
 </template>
 
@@ -83,6 +119,9 @@ li {
   justify-items: start;
   gap: 6px;
   overflow-wrap: anywhere;
+}
+.more {
+  margin-top: 12px;
 }
 li button {
   width: 100%;

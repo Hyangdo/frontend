@@ -124,14 +124,17 @@ it("다른 회원의 길을 따라 하면 새 길로 등록하고 원래 길은 
   const w = mount(Maker, { global, props: { copyFrom: "7" } });
   await flushPromises();
   expect(getCourse).toHaveBeenCalledWith(7, expect.anything());
-  expect((w.get(".meta input").element as HTMLInputElement).value).toBe("구미 산책");
+  // 같은 제목의 길이 생기지 않게 제목은 비우고 원래 길을 알려 준다.
+  expect((w.get(".meta input").element as HTMLInputElement).value).toBe("");
+  expect(w.text()).toContain("여행자님의 ‘구미 산책’을(를) 따라 하는 중입니다.");
 
+  await w.get(".meta input").setValue("나의 구미 산책");
   await w.get("form").trigger("submit");
   await flushPromises();
   expect(updateCourse).not.toHaveBeenCalled();
   expect(createCourse).toHaveBeenCalledWith(
     expect.objectContaining({
-      title: "구미 산책",
+      title: "나의 구미 산책",
       sidoCode: "47",
       hashtags: ["가족"],
       items: data.items,
