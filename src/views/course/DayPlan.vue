@@ -159,7 +159,6 @@ label input {
 article button {
   padding: 0 11px;
 }
-.tabs [aria-pressed="true"],
 .number {
   background: var(--color-action-primary);
   color: var(--color-on-action-primary);

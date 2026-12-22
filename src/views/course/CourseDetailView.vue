@@ -160,7 +160,9 @@ async function act(action: "like" | "delete") {
               :to="{ name: 'course-maker', query: { courseId: course.courseId } }"
               >수정</RouterLink
             >
-            <button v-if="canDelete" :disabled="busy" @click="act('delete')">삭제</button>
+            <button v-if="canDelete" class="danger" :disabled="busy" @click="act('delete')">
+              삭제
+            </button>
           </div>
         </div>
         <p v-if="error" role="alert">{{ error }}</p>
@@ -244,10 +246,6 @@ h1 {
 }
 .actions {
   margin-left: auto;
-}
-[aria-pressed="true"] {
-  background: var(--color-action-primary);
-  color: var(--color-on-action-primary);
 }
 .layout {
   display: grid;

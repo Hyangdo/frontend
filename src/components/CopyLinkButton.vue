@@ -21,7 +21,7 @@ async function copy() {
 </script>
 
 <template>
-  <button type="button" @click="copy">
+  <button type="button" class="quiet" @click="copy">
     <span aria-live="polite">{{
       state === "copied" ? "복사했습니다" : state === "failed" ? "복사하지 못했습니다" : "링크 복사"
     }}</span>

@@ -206,8 +206,8 @@ void loadStories();
 }
 .block {
   display: grid;
-  gap: 14px;
-  margin-bottom: 40px;
+  gap: var(--space-stack);
+  margin-bottom: var(--space-section);
 }
 h2 {
   margin: 0;
@@ -236,11 +236,6 @@ h2 {
 .pager button {
   min-width: 44px;
   padding: 0;
-}
-[aria-pressed="true"] {
-  background: var(--color-action-primary);
-  border-color: var(--color-action-primary);
-  color: var(--color-on-action-primary);
 }
 .empty {
   display: grid;

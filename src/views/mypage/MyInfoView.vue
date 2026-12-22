@@ -175,7 +175,9 @@ void load();
 
       <div class="card form withdraw">
         <h2>회원 탈퇴</h2>
-        <button v-if="!withdrawOpen" type="button" @click="withdrawOpen = true">회원 탈퇴</button>
+        <button v-if="!withdrawOpen" type="button" class="danger" @click="withdrawOpen = true">
+          회원 탈퇴
+        </button>
         <form v-else class="form" @submit.prevent="withdraw">
           <p>
             탈퇴하면 바로 로그아웃되고, 같은 아이디로 다시 가입할 수 없습니다. 쓴 글은 지워지지 않고
@@ -193,7 +195,7 @@ void load();
           </label>
           <p v-if="withdrawError" class="error" role="alert">{{ withdrawError }}</p>
           <div class="row">
-            <button type="button" @click="withdrawOpen = false">취소</button>
+            <button type="button" class="quiet" @click="withdrawOpen = false">취소</button>
             <button type="submit" class="pri" :disabled="!withdrawPassword || withdrawing">
               탈퇴하기
             </button>

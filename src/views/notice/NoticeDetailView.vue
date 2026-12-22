@@ -60,7 +60,7 @@ async function remove() {
             <RouterLink class="btn" :to="{ name: 'notice-edit', params: { id: notice.noticeId } }"
               >수정</RouterLink
             >
-            <button type="button" :disabled="busy" @click="remove">삭제</button>
+            <button type="button" class="danger" :disabled="busy" @click="remove">삭제</button>
           </div>
         </div>
         <p v-if="error" role="alert">{{ error }}</p>

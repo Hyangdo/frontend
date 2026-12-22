@@ -105,7 +105,7 @@ async function submit() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <div class="row end">
-        <button type="button" @click="router.back()">취소</button>
+        <button type="button" class="quiet" @click="router.back()">취소</button>
         <button type="submit" class="pri" :disabled="!canSubmit">
           {{ editId === null ? "등록" : "저장" }}
         </button>

@@ -18,6 +18,7 @@ withDefaults(
     <RouterLink
       v-for="item in items"
       :key="item.key"
+      :class="{ pill: kind === 'filter' }"
       :to="item.to"
       :aria-current="item.active ? (kind === 'tab' ? 'page' : 'true') : undefined"
       >{{ item.label }}</RouterLink
@@ -26,20 +27,28 @@ withDefaults(
 </template>
 
 <style scoped>
-a {
-  padding: 8px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
+/* 화면을 바꾸는 탭은 밑줄 탭. 필터는 main.css의 .pill */
+.tabs {
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.filters {
+  gap: 6px;
 }
 .tabs a {
+  margin-bottom: -1px;
+  padding: 10px 2px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
   font-weight: 700;
+  text-decoration: none;
 }
-a[aria-current] {
-  background: var(--color-action-primary);
-  border-color: var(--color-action-primary);
-  color: var(--color-on-action-primary);
+.tabs a:hover {
+  color: var(--color-text);
+}
+.tabs a[aria-current] {
+  border-bottom-color: var(--color-selected-border);
+  color: var(--color-text);
 }
 </style>
