@@ -82,7 +82,7 @@ const by = (nickname: string) => (liked.value ? ` · ${nickname}` : "");
 
 <template>
   <section class="wrap my-space">
-    <header class="row head">
+    <header class="page-head">
       <h1>나의 공간</h1>
       <RouterLink class="btn" :to="{ name: 'my-info' }">내 정보</RouterLink>
     </header>
@@ -155,8 +155,5 @@ const by = (nickname: string) => (liked.value ? ` · ${nickname}` : "");
   display: grid;
   gap: 16px;
   padding-block: 32px 64px;
-}
-.head {
-  justify-content: space-between;
 }
 </style>

@@ -196,7 +196,7 @@ void load();
           <p v-if="withdrawError" class="error" role="alert">{{ withdrawError }}</p>
           <div class="row">
             <button type="button" class="quiet" @click="withdrawOpen = false">취소</button>
-            <button type="submit" class="pri" :disabled="!withdrawPassword || withdrawing">
+            <button type="submit" class="withdraw" :disabled="!withdrawPassword || withdrawing">
               탈퇴하기
             </button>
           </div>
@@ -251,5 +251,12 @@ p {
 .ok {
   color: var(--color-success);
   font-size: var(--text-sm);
+}
+
+.withdraw {
+  border-color: var(--color-action-danger);
+  background: var(--color-action-danger);
+  color: var(--color-on-action-danger);
+  font-weight: 700;
 }
 </style>

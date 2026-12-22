@@ -41,9 +41,9 @@ watch(
 
 <template>
   <section class="wrap notices">
-    <div class="row">
+    <div class="page-head">
       <h1>향도 공지사항</h1>
-      <RouterLink v-if="auth.isAdmin" class="btn pri write" :to="{ name: 'notice-new' }"
+      <RouterLink v-if="auth.isAdmin" class="btn pri" :to="{ name: 'notice-new' }"
         >공지 쓰기</RouterLink
       >
     </div>
@@ -79,9 +79,6 @@ watch(
 .notices {
   max-width: 880px;
   padding-block: 32px 64px;
-}
-.write {
-  margin-left: auto;
 }
 .list {
   margin: 0;

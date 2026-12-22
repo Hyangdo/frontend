@@ -150,7 +150,7 @@ async function act(action: "like" | "delete") {
             <!-- 나만 보기 길은 주소를 받아도 열 수 없다. -->
             <CopyLinkButton v-if="course.visibility === 'PUBLIC'" />
             <RouterLink
-              class="btn"
+              class="btn main"
               :to="{ name: 'course-maker', query: { copyFrom: course.courseId } }"
               >이 길 따라 하기</RouterLink
             >
