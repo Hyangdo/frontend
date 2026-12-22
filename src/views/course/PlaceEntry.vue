@@ -53,7 +53,7 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
 }
 .entry p {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .row > input {
   flex: 1;
@@ -61,11 +61,6 @@ defineEmits<{ pick: [place: PlaceResult]; add: []; cancel: [] }>();
 .add {
   background: var(--indbg);
   color: white;
-}
-small:not(:empty) {
-  display: block;
-  color: var(--acc);
-  margin-top: 6px;
 }
 @media (max-width: 900px) {
   .row {

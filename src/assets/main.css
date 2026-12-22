@@ -12,6 +12,35 @@
   --sea: light-dark(#dce7f2, #122238);
   --font-title: "Do Hyeon", "Noto Sans KR", sans-serif;
   --font-body: "Noto Sans KR", system-ui, sans-serif;
+
+  /* 글자 크기 */
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 19px;
+  --text-xl: 21px;
+  --text-2xl: 28px;
+
+  /* 모서리 */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 99px;
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 10px;
+  --space-4: 16px;
+
+  /* 지도에서 일차를 구분하는 핀과 경로 색. 1일차부터 7일차까지 */
+  --pin-1: #1d4f91;
+  --pin-2: #b13825;
+  --pin-3: #14704b;
+  --pin-4: #7543a3;
+  --pin-5: #995000;
+  --pin-6: #006978;
+  --pin-7: #a32161;
 }
 
 * {
@@ -42,11 +71,11 @@ h1 {
 }
 
 h2 {
-  font-size: 28px;
+  font-size: var(--text-2xl);
 }
 
 h3 {
-  font-size: 21px;
+  font-size: var(--text-xl);
 }
 
 a {
@@ -69,7 +98,7 @@ button,
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--ink);
   text-decoration: none;
@@ -96,7 +125,7 @@ textarea {
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--card);
 }
 
@@ -118,31 +147,48 @@ textarea {
 }
 
 .card {
-  padding: 16px;
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--card);
+}
+
+/* 오류 문구. 화면이 알려야 하는 오류는 role="alert", 입력칸 아래 안내는 .error나 폼 안의 small */
+[role="alert"],
+.error {
+  color: var(--acc);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+form small:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  color: var(--acc);
 }
 
 .muted {
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .chip {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--sea);
   color: var(--ind);
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;
 }

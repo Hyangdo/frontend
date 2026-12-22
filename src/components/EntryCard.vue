@@ -35,6 +35,6 @@ defineProps<{
   border-color: var(--ind);
 }
 strong {
-  font-size: 19px;
+  font-size: var(--text-lg);
 }
 </style>

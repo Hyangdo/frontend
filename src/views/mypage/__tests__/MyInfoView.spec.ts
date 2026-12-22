@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import * as membersApi from "@/api/members";
 import type { MemberDetail } from "@/api/types";
 import router from "@/router";
 import { useAuthStore } from "@/stores/auth";
+import { apiError } from "@/test/helpers";
 import MyInfoView from "../MyInfoView.vue";
 
 vi.mock("@/api/members", () => ({ getMe: vi.fn(), updateMe: vi.fn(), withdraw: vi.fn() }));
@@ -20,16 +20,7 @@ const me: MemberDetail = {
   createdAt: "2026-12-21T10:00:00",
 };
 
-function passwordMismatch() {
-  const headers = new AxiosHeaders();
-  return new AxiosError("error", "400", { headers }, null, {
-    status: 400,
-    statusText: "",
-    headers,
-    config: { headers },
-    data: { code: "PASSWORD_MISMATCH", message: "서버 메시지" },
-  });
-}
+const passwordMismatch = () => apiError(400, "PASSWORD_MISMATCH");
 
 async function mountView() {
   const wrapper = mount(MyInfoView, { global: { plugins: [router] } });

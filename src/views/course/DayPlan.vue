@@ -125,13 +125,13 @@ article,
 label {
   display: block;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 label input {
   display: block;
   margin-top: 5px;
   font-weight: 400;
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 .row > input,
 .times label {
@@ -156,15 +156,10 @@ article button {
 }
 .empty {
   border: 1px dashed var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 48px 12px;
   text-align: center;
   color: var(--mute);
-}
-small:not(:empty) {
-  display: block;
-  color: var(--acc);
-  margin-top: 6px;
 }
 @media (max-width: 900px) {
   .row {
@@ -179,7 +174,7 @@ small:not(:empty) {
     padding: 10px;
   }
   h2 {
-    font-size: 21px;
+    font-size: var(--text-xl);
   }
   .tabs button {
     padding: 0 8px;

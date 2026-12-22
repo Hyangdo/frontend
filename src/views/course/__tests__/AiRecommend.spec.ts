@@ -1,11 +1,10 @@
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import { recommendCourse } from "@/api/ai";
 import { createCourse } from "@/api/courses";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { apiError, signIn } from "@/test/helpers";
 import Maker from "../CourseMakerView.vue";
 
 vi.mock("@/api/ai", () => ({ recommendCourse: vi.fn() }));
@@ -26,9 +25,7 @@ beforeEach(async () => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
   setActivePinia(createPinia());
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = { memberId: 1, loginId: "t", nickname: "여행자", role: "USER" };
+  signIn({ loginId: "t" });
   await router.push("/course-maker");
 });
 
@@ -103,16 +100,7 @@ it("시·도와 일차 수로 추천을 받아 장소 목록을 채우고 그대
 });
 
 it("AI에 연결할 수 없으면 안내하고 편집 중이던 내용은 그대로 둔다", async () => {
-  const headers = new AxiosHeaders();
-  vi.mocked(recommendCourse).mockRejectedValue(
-    new AxiosError("error", "503", { headers }, null, {
-      status: 503,
-      statusText: "",
-      headers,
-      config: { headers },
-      data: { code: "AI_UNAVAILABLE", message: "연결 실패" },
-    }),
-  );
+  vi.mocked(recommendCourse).mockRejectedValue(apiError(503, "AI_UNAVAILABLE", "연결 실패"));
   const w = await openPanel();
   await w.get(".meta input").setValue("내 길");
   await w.get(".meta select").setValue("47");

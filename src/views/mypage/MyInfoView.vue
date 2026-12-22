@@ -244,13 +244,8 @@ p {
   margin: 0;
 }
 
-.error {
-  color: var(--acc);
-  font-size: 14px;
-}
-
 .ok {
   color: var(--ind);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 </style>

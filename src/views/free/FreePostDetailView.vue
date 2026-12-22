@@ -101,7 +101,4 @@ h1 {
 .content {
   white-space: pre-wrap;
 }
-[role="alert"] {
-  color: var(--acc);
-}
 </style>

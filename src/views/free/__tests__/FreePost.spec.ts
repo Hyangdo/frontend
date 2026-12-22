@@ -3,7 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createFreePost, deleteFreePost, getFreePost, type FreePostDetail } from "@/api/freePosts";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { signIn } from "@/test/helpers";
 import Detail from "../FreePostDetailView.vue";
 import Form from "../FreePostFormView.vue";
 
@@ -26,12 +26,6 @@ const post: FreePostDetail = {
 
 const global = { plugins: [router] };
 
-function signIn(memberId: number, role: "USER" | "ADMIN" = "USER") {
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = { memberId, loginId: "tester", nickname: "여행자", role };
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
   window.scrollTo = vi.fn();
@@ -42,7 +36,7 @@ beforeEach(() => {
 
 describe("자유게시판 글 상세", () => {
   it("작성자가 아닌 회원에게는 수정·삭제가 보이지 않는다", async () => {
-    signIn(2);
+    signIn({ memberId: 2 });
     await router.push("/free-posts/5");
     const w = mount(Detail, { global });
     await flushPromises();
@@ -53,7 +47,7 @@ describe("자유게시판 글 상세", () => {
   });
 
   it("운영자는 삭제만 할 수 있고, 삭제하면 게시판 자유 탭으로 간다", async () => {
-    signIn(2, "ADMIN");
+    signIn({ memberId: 2, role: "ADMIN" });
     vi.spyOn(window, "confirm").mockReturnValue(true);
     await router.push("/free-posts/5");
     const w = mount(Detail, { global });
@@ -72,7 +66,7 @@ describe("자유게시판 글 상세", () => {
 
 describe("자유게시판 글 작성·수정", () => {
   it("모두 채워야 등록할 수 있고, 등록하면 상세로 간다", async () => {
-    signIn(1);
+    signIn({ memberId: 1 });
     vi.mocked(createFreePost).mockResolvedValue(5);
     await router.push("/free-posts/new");
     const w = mount(Form, { global });
@@ -91,7 +85,7 @@ describe("자유게시판 글 작성·수정", () => {
   });
 
   it("작성자가 아니면 수정 화면에서 상세로 돌려보낸다", async () => {
-    signIn(2);
+    signIn({ memberId: 2 });
     await router.push("/free-posts/5/edit");
     mount(Form, { global });
     await flushPromises();

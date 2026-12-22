@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { flushPromises, mount } from "@vue/test-utils";
-import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import {
   createPlacePost,
@@ -10,7 +9,7 @@ import {
 } from "@/api/placePosts";
 import KakaoMap from "@/components/KakaoMap.vue";
 import router from "@/router";
-import { useAuthStore } from "@/stores/auth";
+import { apiError, signIn } from "@/test/helpers";
 import Detail from "../PlacePostDetailView.vue";
 import Form from "../PlacePostFormView.vue";
 
@@ -43,22 +42,7 @@ const post: PlacePostDetail = {
 
 const global = { plugins: [router], stubs: { KakaoMap: true } };
 
-function signIn(memberId: number, role: "USER" | "ADMIN" = "USER") {
-  const auth = useAuthStore();
-  auth.token = "token";
-  auth.member = { memberId, loginId: "tester", nickname: "여행자", role };
-}
-
-function notFound() {
-  const headers = new AxiosHeaders();
-  return new AxiosError("error", "404", { headers }, null, {
-    status: 404,
-    statusText: "",
-    headers,
-    config: { headers },
-    data: { code: "NOT_FOUND", message: "없음" },
-  });
-}
+const notFound = () => apiError(404, "NOT_FOUND", "없음");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -70,7 +54,7 @@ beforeEach(() => {
 
 describe("장소 추천 글 상세", () => {
   it("작성자가 아니면 수정·삭제가 보이지 않고, 특산물은 판매처로 표시한다", async () => {
-    signIn(2);
+    signIn({ memberId: 2 });
     await router.push("/place-posts/12");
     const w = mount(Detail, { global });
     await flushPromises();
@@ -81,7 +65,7 @@ describe("장소 추천 글 상세", () => {
   });
 
   it("작성자가 삭제하면 게시판 장소 추천 탭으로 간다", async () => {
-    signIn(1);
+    signIn({ memberId: 1 });
     vi.spyOn(window, "confirm").mockReturnValue(true);
     await router.push("/place-posts/12");
     const w = mount(Detail, { global });
@@ -108,7 +92,7 @@ describe("장소 추천 글 상세", () => {
 
 describe("장소 추천 글 작성·수정", () => {
   it("장소를 정해야 등록할 수 있고, 등록하면 상세로 간다", async () => {
-    signIn(1);
+    signIn({ memberId: 1 });
     vi.mocked(createPlacePost).mockResolvedValue(12);
     await router.push("/place-posts/new");
     const w = mount(Form, { global });
@@ -139,7 +123,7 @@ describe("장소 추천 글 작성·수정", () => {
   });
 
   it("작성자가 아니면 수정 화면에서 상세로 돌려보낸다", async () => {
-    signIn(2);
+    signIn({ memberId: 2 });
     await router.push("/place-posts/12/edit");
     mount(Form, { global });
     await flushPromises();

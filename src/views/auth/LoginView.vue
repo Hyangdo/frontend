@@ -100,12 +100,6 @@ label {
   font-weight: 500;
 }
 
-.error {
-  margin: 0;
-  color: var(--acc);
-  font-size: 14px;
-}
-
 .muted {
   margin: 0;
   text-align: center;

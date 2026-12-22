@@ -155,7 +155,7 @@ tbody tr:last-child td {
 }
 th {
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
 }

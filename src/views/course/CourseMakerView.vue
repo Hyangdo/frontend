@@ -348,7 +348,6 @@ header button:first-of-type {
 }
 [role="alert"]:not(:empty) {
   display: block;
-  color: var(--acc);
   margin-top: 6px;
 }
 @media (max-width: 900px) {

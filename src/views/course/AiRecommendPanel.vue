@@ -126,7 +126,4 @@ label {
   margin-top: 4px;
   white-space: pre-wrap;
 }
-[role="alert"] {
-  color: var(--acc);
-}
 </style>
