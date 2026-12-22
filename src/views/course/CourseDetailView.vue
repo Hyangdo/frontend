@@ -1,21 +1,40 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { SIDO } from "@/constants/sido";
 import KakaoMap from "@/components/KakaoMap.vue";
 import type { Point } from "@/lib/kakaoMaps";
 import { formatDistance, routeKm } from "@/lib/distance";
-import { getCourse, deleteCourse, setCourseLike, type CourseDetail } from "@/api/courses";
+import { getCourse, deleteCourse, setCourseLike } from "@/api/courses";
+import { useResource } from "@/composables/useResource";
 import { toApiError } from "@/api/http";
 
 const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
-const course = ref<CourseDetail>();
-const error = ref("");
 const busy = ref(false);
 const center = ref<Point>();
+function focus(point: Point) {
+  center.value = { lat: point.lat, lng: point.lng };
+}
+// 로그인한 회원이 바뀌면 좋아요 여부가 달라지므로 다시 불러온다.
+const {
+  data: course,
+  error,
+  notFound,
+  reload,
+} = useResource(() => route.params.id, getCourse, {
+  fallback: "길을 불러오지 못했습니다.",
+  deps: [() => auth.member?.memberId],
+  onReset: () => {
+    busy.value = false;
+    center.value = undefined;
+  },
+  onLoaded: (result) => {
+    if (result.items[0]) focus(result.items[0]);
+  },
+});
 const owner = computed(
   () => auth.isLoggedIn && course.value?.author.memberId === auth.member?.memberId,
 );
@@ -30,39 +49,6 @@ const days = computed(() =>
 );
 // 일차 안에서만 더한다. 전날 마지막 장소에서 다음 날 첫 장소까지는 넣지 않는다.
 const totalKm = computed(() => days.value.reduce((sum, d) => sum + d.km, 0));
-function focus(point: Point) {
-  center.value = { lat: point.lat, lng: point.lng };
-}
-const retry = ref(0);
-watch(
-  [() => route.params.id, () => auth.member?.memberId, retry],
-  async ([param], _, cleanup) => {
-    course.value = undefined;
-    center.value = undefined;
-    error.value = "";
-    busy.value = false;
-    if (
-      typeof param !== "string" ||
-      !/^[1-9]\d*$/.test(param) ||
-      !Number.isSafeInteger(Number(param))
-    ) {
-      error.value = "길 번호를 확인해 주세요.";
-      return;
-    }
-    const controller = new AbortController();
-    cleanup(() => controller.abort());
-    try {
-      const result = await getCourse(Number(param), controller.signal);
-      if (controller.signal.aborted) return;
-      course.value = result;
-      if (result.items[0]) focus(result.items[0]);
-    } catch (e) {
-      if (!controller.signal.aborted)
-        error.value = toApiError(e)?.message ?? "길을 불러오지 못했습니다.";
-    }
-  },
-  { immediate: true },
-);
 
 async function act(action: "like" | "delete") {
   const current = course.value;
@@ -100,11 +86,15 @@ async function act(action: "like" | "delete") {
 <template>
   <article class="wrap detail">
     <RouterLink to="/board?tab=course">← 길 목록</RouterLink>
-    <div v-if="!course">
+    <div v-if="notFound">
+      <h1>찾을 수 없는 길</h1>
+      <p class="muted">지워졌거나 볼 수 없는 길입니다.</p>
+    </div>
+    <div v-else-if="!course">
       <p v-if="!error" role="status">길을 불러오는 중…</p>
       <template v-else
         ><p role="alert">{{ error }}</p>
-        <button @click="retry++">다시 시도</button></template
+        <button @click="reload()">다시 시도</button></template
       >
     </div>
     <template v-else>

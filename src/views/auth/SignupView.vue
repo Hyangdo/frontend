@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { toApiError } from "@/api/http";
+import { fieldErrorMap, toApiError } from "@/api/http";
 import { checkLoginId, signup } from "@/api/members";
 
 const router = useRouter();
@@ -66,11 +66,12 @@ async function submit() {
     await router.push({ name: "login" });
   } catch (e) {
     const apiError = toApiError(e);
+    const fields = fieldErrorMap(apiError);
     if (apiError?.code === "LOGIN_ID_TAKEN") {
       checkedId.value = null;
       idMessage.value = "이미 쓰고 있는 아이디입니다.";
-    } else if (apiError?.fieldErrors?.length) {
-      fieldErrors.value = Object.fromEntries(apiError.fieldErrors.map((f) => [f.field, f.reason]));
+    } else if (fields) {
+      fieldErrors.value = fields;
     } else {
       error.value = apiError?.message ?? "가입하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }

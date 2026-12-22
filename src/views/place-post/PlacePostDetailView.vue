@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
 import { toApiError } from "@/api/http";
+import { useResource } from "@/composables/useResource";
 import {
   deletePlacePost,
   getPlacePost,
@@ -19,47 +19,30 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-const post = ref<PlacePostDetail>();
-const error = ref("");
-const notFound = ref(false);
 const busy = ref(false);
-const retry = ref(0);
 // 내 길에 담기: 내 길을 고르거나 새 길을 만들면 길 만들기에서 이 장소를 추가한다.
 const cart = ref(false);
 const myCourses = ref<CourseSummary[]>();
 const cartError = ref("");
+
+const {
+  data: post,
+  error,
+  notFound,
+  reload,
+} = useResource(() => route.params.id, getPlacePost, {
+  fallback: "글을 불러오지 못했습니다.",
+  onReset: () => {
+    busy.value = false;
+    cart.value = false;
+  },
+});
 
 const owner = computed(
   () => auth.isLoggedIn && post.value?.author.memberId === auth.member?.memberId,
 );
 const canDelete = computed(() => owner.value || auth.isAdmin);
 const point = computed(() => post.value && { lat: post.value.lat, lng: post.value.lng });
-
-watch(
-  [() => route.params.id, retry],
-  async ([param], _, cleanup) => {
-    post.value = undefined;
-    error.value = "";
-    notFound.value = false;
-    busy.value = false;
-    cart.value = false;
-    if (typeof param !== "string" || !/^[1-9]\d*$/.test(param)) {
-      notFound.value = true;
-      return;
-    }
-    const controller = new AbortController();
-    cleanup(() => controller.abort());
-    try {
-      const result = await getPlacePost(Number(param), controller.signal);
-      if (!controller.signal.aborted) post.value = result;
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      if (axios.isAxiosError(e) && e.response?.status === 404) notFound.value = true;
-      else error.value = toApiError(e)?.message ?? "글을 불러오지 못했습니다.";
-    }
-  },
-  { immediate: true },
-);
 
 async function toLogin() {
   await router.push({ name: "login", query: { redirect: route.fullPath } });
@@ -114,7 +97,7 @@ async function openCart() {
       <p v-if="!error" role="status">글을 불러오는 중…</p>
       <template v-else>
         <p role="alert">{{ error }}</p>
-        <button type="button" @click="retry++">다시 시도</button>
+        <button type="button" @click="reload()">다시 시도</button>
       </template>
     </div>
 

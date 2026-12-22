@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { toApiError } from "@/api/http";
+import { fieldErrorMap, toApiError } from "@/api/http";
+import { useResource } from "@/composables/useResource";
 import { createNotice, getNotice, updateNotice } from "@/api/notices";
 
 const route = useRoute();
@@ -15,8 +15,6 @@ const editId = computed(() =>
 const title = ref("");
 const content = ref("");
 
-const loading = ref(false);
-const loadError = ref("");
 const saving = ref(false);
 const error = ref("");
 const fieldErrors = ref<Record<string, string>>({});
@@ -26,31 +24,18 @@ const canSubmit = computed(
 );
 
 // 수정 화면은 기존 값을 채운다. 운영자 확인은 라우터 가드가 한다.
-watch(
-  editId,
-  async (id, _, cleanup) => {
-    if (id === null) return;
-    const controller = new AbortController();
-    cleanup(() => controller.abort());
-    loading.value = true;
-    loadError.value = "";
-    try {
-      const notice = await getNotice(id, controller.signal);
-      if (controller.signal.aborted) return;
-      title.value = notice.title;
-      content.value = notice.content;
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      loadError.value =
-        axios.isAxiosError(e) && e.response?.status === 404
-          ? "찾을 수 없는 공지입니다."
-          : (toApiError(e)?.message ?? "공지를 불러오지 못했습니다.");
-    } finally {
-      if (!controller.signal.aborted) loading.value = false;
-    }
+const {
+  loading,
+  error: loadFailed,
+  notFound,
+} = useResource(() => route.params.id, getNotice, {
+  fallback: "공지를 불러오지 못했습니다.",
+  onLoaded: (notice) => {
+    title.value = notice.title;
+    content.value = notice.content;
   },
-  { immediate: true },
-);
+});
+const loadError = computed(() => (notFound.value ? "찾을 수 없는 공지입니다." : loadFailed.value));
 
 async function submit() {
   if (!canSubmit.value) return;
@@ -66,8 +51,9 @@ async function submit() {
     await router.push({ name: "notice-detail", params: { id } });
   } catch (e) {
     const apiError = toApiError(e);
-    if (apiError?.fieldErrors?.length) {
-      fieldErrors.value = Object.fromEntries(apiError.fieldErrors.map((f) => [f.field, f.reason]));
+    const fields = fieldErrorMap(apiError);
+    if (fields) {
+      fieldErrors.value = fields;
     } else {
       error.value = apiError?.message ?? "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }

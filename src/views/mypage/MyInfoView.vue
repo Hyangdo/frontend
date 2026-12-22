@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { toApiError } from "@/api/http";
+import { fieldErrorMap, toApiError } from "@/api/http";
 import type { MemberDetail } from "@/api/types";
 import { useAuthStore } from "@/stores/auth";
 
@@ -43,9 +43,10 @@ function formatDate(value: string) {
 /** 서버 오류에서 화면에 보여줄 문장을 고른다. 입력값 오류는 fieldErrors에 담는다. */
 function errorMessage(e: unknown, fallback: string) {
   const apiError = toApiError(e);
+  const fields = fieldErrorMap(apiError);
   if (apiError?.code === "PASSWORD_MISMATCH") return "현재 비밀번호가 맞지 않습니다.";
-  if (apiError?.fieldErrors?.length) {
-    fieldErrors.value = Object.fromEntries(apiError.fieldErrors.map((f) => [f.field, f.reason]));
+  if (fields) {
+    fieldErrors.value = fields;
     return "";
   }
   return apiError?.message ?? fallback;
