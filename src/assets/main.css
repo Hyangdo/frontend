@@ -11,13 +11,15 @@
   /* 크게 쓰는 제목용 명조 */
   --font-display: "Noto Serif KR", "Nanum Myeongjo", serif;
 
-  /* 글자 크기 */
-  --text-xs: 13px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 19px;
-  --text-xl: 21px;
-  --text-2xl: 28px;
+  /* 글자 크기. 본문은 md. 화면에서는 숫자 대신 이 토큰을 쓴다 */
+  --text-2xs: 13px; /* 고정폭 라벨 */
+  --text-xs: 14px; /* 버튼, 작은 보조 글 */
+  --text-sm: 15px; /* 보조 글, 요약, 칩 */
+  --text-md: 17px; /* 본문 */
+  --text-lg: 20px; /* 카드·목록 제목 */
+  --text-xl: 24px; /* h3 */
+  --text-2xl: 32px; /* h2 */
+  --text-3xl: 44px; /* 홈 구역 제목 */
 
   /* 모서리 */
   --radius-sm: 8px;
@@ -52,7 +54,7 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font: 16px/1.55 var(--font-body);
+  font: var(--text-md) / 1.55 var(--font-body);
   overflow-x: clip;
 }
 
@@ -67,7 +69,7 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(32px, 5vw, 48px);
+  font-size: clamp(36px, 5vw, 56px);
 }
 
 h2 {
