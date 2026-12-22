@@ -22,9 +22,9 @@ type Result =
   | { tab: "free"; page: Page<FreePostSummary> };
 
 const TABS: { tab: Tab; label: string; write: string }[] = [
-  { tab: "course", label: "길 추천 게시판", write: "course-maker" },
-  { tab: "place", label: "장소 추천 게시판", write: "place-post-new" },
-  { tab: "free", label: "자유 게시판", write: "free-post-new" },
+  { tab: "course", label: "길 추천", write: "course-maker" },
+  { tab: "place", label: "장소 추천", write: "place-post-new" },
+  { tab: "free", label: "자유", write: "free-post-new" },
 ];
 
 const route = useRoute();
@@ -48,6 +48,8 @@ const sort = computed<"latest" | "score">(() =>
 const keyword = ref("");
 const result = ref<Result>();
 const error = ref("");
+/** 탭, 필터, 쪽을 바꾼 뒤 새 목록을 불러오는 중. 그동안 이전 목록을 흐리게 남겨 화면 높이가 출렁이지 않게 한다. */
+const loading = ref(false);
 const retry = ref(0);
 
 /** 지금 쿼리에 바꿀 값을 덮어쓴다. 필터가 바뀌면 첫 페이지로 돌아간다. */
@@ -63,7 +65,7 @@ watch(
   [() => route.query, retry],
   async ([q], _, cleanup) => {
     keyword.value = typeof q.keyword === "string" ? q.keyword : "";
-    result.value = undefined;
+    loading.value = true;
     error.value = "";
     const pageNo = Number(q.page);
     const common = {
@@ -93,6 +95,8 @@ watch(
       if (!signal.aborted) result.value = next;
     } catch (e) {
       if (!signal.aborted) error.value = toApiError(e)?.message ?? "목록을 불러오지 못했습니다.";
+    } finally {
+      if (!signal.aborted) loading.value = false;
     }
   },
   { immediate: true },
@@ -137,36 +141,53 @@ const viewItems = computed(() => [
   { key: "map", label: "지도", to: withQuery({ view: "map" }), active: mapView.value },
 ]);
 const tags = (hashtags: string[]) => hashtags.map((t) => "#" + t).join(" ");
-const day = (dateTime: string) => dateTime.slice(0, 10);
+const day = (dateTime: string) => dateTime.slice(0, 10).replaceAll("-", ".");
 </script>
 
 <template>
-  <section class="wrap board">
-    <header class="page-head">
+  <!-- 홈의 구역과 같은 짜임. 먹선 아래 왼쪽에 제목과 어느 게시판인지, 오른쪽에 지역·검색·필터와 목록 -->
+  <section class="section board">
+    <header class="lede">
       <h1>게시판</h1>
-      <RouterLink class="btn pri" :to="{ name: current.write }">글쓰기</RouterLink>
+      <p>여행자들이 나눈 길과 장소, 길 위의 이야기</p>
     </header>
-    <TabNav label="게시판 선택" :items="tabItems" />
+    <TabNav class="kinds" kind="button" label="게시판 선택" :items="tabItems" />
 
-    <!-- 목록을 거르는 선택지 묶음 -->
-    <div class="filter-group">
-      <TabNav v-if="tab === 'place'" label="분류 선택" kind="filter" :items="categoryItems" />
-      <AreaTabs />
-    </div>
+    <AreaTabs class="areas" />
 
-    <!-- 검색과 정렬, 보기 방식 -->
-    <div class="row toolbar">
-      <form class="row search" @submit.prevent="search">
+    <!-- 검색과 글쓰기 -->
+    <div class="toolbar">
+      <form class="search" @submit.prevent="search">
         <input
           v-model="keyword"
           type="search"
           aria-label="검색어"
           :placeholder="tab === 'course' ? '제목이나 해시태그로 검색' : '제목으로 검색'"
         />
-        <button type="submit">검색</button>
+        <button type="submit" class="quiet">검색</button>
       </form>
-      <TabNav v-if="tab !== 'free'" label="정렬" kind="filter" :items="sortItems" />
-      <TabNav v-if="tab === 'place'" label="보기 방식" kind="filter" :items="viewItems" />
+      <!-- 상단바의 ‘나만의 길 만들기’와 같은 먹선 네모 -->
+      <RouterLink class="btn" :to="{ name: current.write }"
+        >글쓰기
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" /></svg
+      ></RouterLink>
+    </div>
+
+    <!-- 목록을 거르는 선택지: 분류, 정렬, 보기 방식 -->
+    <div v-if="tab !== 'free'" class="facets">
+      <span v-if="tab === 'place'" class="group">
+        <span class="label">분류</span>
+        <TabNav label="분류 선택" kind="filter" :items="categoryItems" />
+      </span>
+      <span class="group">
+        <span class="label">정렬</span>
+        <TabNav label="정렬" kind="filter" :items="sortItems" />
+      </span>
+      <span v-if="tab === 'place'" class="group">
+        <span class="label">보기</span>
+        <TabNav label="보기 방식" kind="filter" :items="viewItems" />
+      </span>
     </div>
 
     <LoadState
@@ -177,16 +198,15 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
       :empty="result?.page.items.length === 0"
       @retry="retry++"
     >
-      <template v-if="result">
+      <div v-if="result" class="results" :aria-busy="loading">
         <template v-if="result.tab === 'course'">
           <EntryCard
             v-for="course in result.page.items"
             :key="course.courseId"
             :to="{ name: 'course-detail', params: { id: course.courseId } }"
             :title="course.title"
-            :chips="[SIDO[course.sidoCode]]"
+            :chips="[SIDO[course.sidoCode], tags(course.hashtags)].filter(Boolean)"
             :lines="[
-              tags(course.hashtags),
               `장소 ${course.items.length}곳 · 좋아요 ${course.likeCount} · ${course.author.nickname} · ${day(course.createdAt)}`,
             ]"
             :image="coverOf(course)"
@@ -222,32 +242,88 @@ const day = (dateTime: string) => dateTime.slice(0, 10);
         </template>
         <PagerNav
           v-if="!mapView"
+          class="pager"
           :page="result.page.page"
           :size="result.page.size"
           :total-count="result.page.totalCount"
         />
-      </template>
+      </div>
     </LoadState>
   </section>
 </template>
 
 <style scoped>
+/* 홈의 히어로처럼 먹선이 상단바 바로 아래에 붙는다 */
 .board {
-  display: grid;
+  margin-block: 0 64px;
+}
+h1 {
+  margin: 0;
+}
+/* 시·도 줄이 없는 권역에서도 그 자리를 비워 두어, 권역을 바꿀 때 아래가 오르내리지 않게 한다 */
+.areas {
+  grid-template-rows: auto 28px;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 16px;
-  padding-block: 32px 64px;
 }
-.filter-group {
-  display: grid;
-  gap: 8px;
-}
+/* 검색칸: 틀 없이 먹선 밑줄 하나 */
 .search {
-  flex: 1 1 280px;
-  max-width: 480px;
-  margin-right: auto;
-  flex-wrap: nowrap;
+  display: flex;
+  flex: 1;
+  max-width: 420px;
+  border-bottom: 1px solid var(--color-rule);
 }
 .search input {
   flex: 1;
+  /* 밑줄까지 더해 옆의 버튼과 같은 40px */
+  height: 39px;
+  min-height: 0;
+  padding-block: 0;
+  padding-left: 0;
+  border: 0;
+  background: none;
+}
+.search button {
+  flex: none;
+}
+/* 필터 묶음마다 앞에 무엇을 고르는지 적는다 */
+.facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 36px;
+}
+.group {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.group > .label {
+  color: var(--color-text-muted);
+}
+.results {
+  display: grid;
+  transition: opacity 0.3s ease;
+}
+.results[aria-busy="true"] {
+  opacity: 0.45;
+}
+.pager {
+  margin-top: 28px;
+}
+/* 넓은 화면: 윗줄은 제목과 지역 탭의 글줄을 맞추고, 아랫줄은 게시판 버튼과 검색 줄의 가운데를 맞춘다 */
+@media (min-width: 1101px) {
+  .lede,
+  .areas {
+    align-self: baseline;
+  }
+  .board > .kinds {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: center;
+  }
 }
 </style>
