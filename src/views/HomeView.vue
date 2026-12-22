@@ -243,12 +243,14 @@ void loadCourses();
 const area = computed(() => readArea(route.query));
 const places = ref<PlacePostSummary[]>();
 const placesFailed = ref(false);
+/** 지역을 바꾼 뒤 새 글을 불러오는 중. 그동안 이전 글을 흐리게 남겨 화면 높이가 출렁이지 않게 한다. */
+const placesLoading = ref(false);
 watch(
   () => area.value.sidoCode,
   async (code, _, cleanup) => {
     const controller = new AbortController();
     cleanup(() => controller.abort());
-    places.value = undefined;
+    placesLoading.value = true;
     placesFailed.value = false;
     try {
       const page = await listPlacePosts(
@@ -258,6 +260,8 @@ watch(
       if (!controller.signal.aborted) places.value = page.items;
     } catch {
       if (!controller.signal.aborted) placesFailed.value = true;
+    } finally {
+      if (!controller.signal.aborted) placesLoading.value = false;
     }
   },
   { immediate: true },
@@ -385,30 +389,33 @@ void loadStories();
       </div>
     </section>
 
-    <section class="wrap block">
-      <div class="row head">
-        <h2>지역별 인기 장소</h2>
+    <!-- 지역별 인기 장소: 추천 여행 루트와 같은 짜임. 먹선, [ 라벨 ], 큰 명조 지역 이름, 아래에 종이 카드 세 장 -->
+    <section class="spread" aria-labelledby="places-title">
+      <header class="spread-head">
+        <h2 id="places-title" class="label">[ 지역별 인기 장소 ]</h2>
         <RouterLink
+          class="label"
           :to="{
             name: 'board',
             query: { tab: 'place', region: area.region?.key, sido: area.sido },
           }"
-          >더 보기</RouterLink
+          >[ 더 보기 + ]</RouterLink
         >
-      </div>
-      <AreaTabs />
+      </header>
+      <AreaTabs class="areas" />
       <p v-if="placesFailed" role="alert">인기 장소를 불러오지 못했습니다.</p>
       <p v-else-if="!places" role="status">인기 장소를 불러오는 중…</p>
       <p v-else-if="places.length === 0" class="muted">아직 추천 글이 없습니다.</p>
-      <ol v-else class="places">
+      <ol v-else class="places" :aria-busy="placesLoading">
         <li v-for="(post, index) in places" :key="post.postId">
+          <!-- 종이 한 장 안에 사진 자리를 오목하게 파고, 아래에 글을 적는다(Vue Bits의 틀과 우물 카드 참고) -->
           <RouterLink
-            class="card place"
+            class="place"
             :to="{ name: 'place-post-detail', params: { id: post.postId } }"
           >
             <!-- 사진이 없는 글은 같은 크기의 빈 자리에 장소 이름을 적는다. -->
             <span class="photo">
-              <span aria-hidden="true">{{ post.placeName }}</span>
+              <span class="blank" aria-hidden="true">{{ post.placeName }}</span>
               <img
                 v-if="post.imageUrl"
                 :src="post.imageUrl"
@@ -417,11 +424,18 @@ void loadStories();
                 @error="($event.target as HTMLImageElement).hidden = true"
               />
             </span>
-            <span class="rank">{{ String(index + 1).padStart(2, "0") }}</span>
-            <strong>{{ post.title }}</strong>
-            <span class="row">
-              <span class="chip">{{ CATEGORY_LABELS[post.category] }}</span>
-              <span class="chip">{{ SIDO[post.sidoCode] }}</span>
+            <span class="text">
+              <span class="label"
+                >{{ String(index + 1).padStart(2, "0") }} · {{ CATEGORY_LABELS[post.category] }} ·
+                {{ SIDO[post.sidoCode] }}</span
+              >
+              <strong>
+                {{ post.title }}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 7h9v9M17 7 7 17" />
+                </svg>
+              </strong>
+              <span class="summary">{{ post.summary }}</span>
             </span>
           </RouterLink>
         </li>
@@ -453,6 +467,10 @@ void loadStories();
 
 <style scoped>
 .home {
+  /* 종이 결. 사진 더미, 지도, 장소 카드가 같이 쓴다 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 지도 위에는 옅게 깐다 */
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   padding-block: 32px 64px;
 }
 /* 히어로가 있으면 처음부터 상단바 밑에 붙어, 처음 스크롤부터 사진이 넘어가게 한다 */
@@ -472,9 +490,6 @@ h2 {
 }
 /* 추천 여행 루트 */
 .showcase {
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  /* 지도 위에는 옅게 깐다 */
-  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* 사진 한 장에 화면 4분의 1쯤 스크롤한다 */
   height: calc(100vh + var(--steps) * 26vh);
   margin-bottom: var(--space-section);
@@ -704,38 +719,119 @@ a.label:hover {
 .empty p {
   margin: 0;
 }
+/* 지역별 인기 장소. 추천 여행 루트처럼 화면 끝에서 16px, 먹선 아래 [ 라벨 ] 줄로 시작한다 */
+.spread {
+  display: grid;
+  gap: 20px;
+  margin: 0 16px var(--space-section);
+  padding-top: 12px;
+  border-top: 1px solid var(--color-text);
+}
+.spread-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.spread-head h2 {
+  margin: 0;
+}
+/* 권역은 히어로의 길 제목 줄처럼 큰 명조로. 흐리다가 고른 것만 진하다 */
+/* 시·도 줄이 없는 권역에서도 그 자리를 비워 두어, 권역을 바꿀 때 아래 카드가 오르내리지 않게 한다 */
+.areas {
+  grid-template-rows: auto 26px;
+}
+/* 좁은 화면에서는 두 줄로 내려, 고른 권역이 화면 밖으로 숨지 않게 한다 */
+.areas :deep(nav:first-child) {
+  gap: 0 clamp(20px, 3vw, 44px);
+}
+.areas :deep(nav:first-child .pill) {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-disabled);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  transition: color 0.4s ease;
+}
+.areas :deep(nav:first-child .pill:hover),
+.areas :deep(nav:first-child .pill[aria-current]) {
+  color: var(--color-text);
+}
+/* 시·도는 상단바 메뉴와 같은 고정폭 라벨. 고른 것은 황토 괄호로 */
+.areas :deep(.sub) {
+  gap: 4px 20px;
+}
+.areas :deep(.sub .pill) {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font:
+    500 12px/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+  word-spacing: -0.3em;
+}
+.areas :deep(.sub .pill:hover),
+.areas :deep(.sub .pill[aria-current]) {
+  color: var(--color-text);
+}
+.areas :deep(.sub .pill[aria-current])::before {
+  content: "[ ";
+  color: var(--color-text-brand);
+}
+.areas :deep(.sub .pill[aria-current])::after {
+  content: " ]";
+  color: var(--color-text-brand);
+}
 .places {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+  transition: opacity 0.3s ease;
 }
+.places[aria-busy="true"] {
+  opacity: 0.45;
+}
+/* 틀 없이 사진과 글이 페이지 위에 바로 놓인다 */
 .place {
   display: grid;
-  gap: 8px;
+  grid-template-rows: auto 1fr;
   height: 100%;
   color: var(--color-text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.place:hover {
-  border-color: var(--color-selected-border);
-}
-/* 카드 위쪽을 가득 채우는 사진 */
+/* 사진 자리. 사진이 없으면 점 격자 위에 장소 이름 */
 .photo {
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 9;
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 4px;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--color-bg-subtle);
-  color: var(--color-text-disabled);
-  font-family: var(--font-title);
-  font-size: var(--text-xl);
+  background:
+    radial-gradient(var(--color-border-strong) 0.8px, transparent 1px) 0 0 / 13px 13px,
+    var(--color-bg-subtle);
+}
+.blank {
+  padding: 16px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .photo img {
   position: absolute;
@@ -743,11 +839,56 @@ a.label:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  filter: sepia(0.14) saturate(0.9);
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.rank {
-  font-family: var(--font-title);
-  font-size: 24px;
-  color: var(--color-text-brand);
+.place:hover .photo img {
+  transform: scale(1.03);
+}
+.text {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-top: 14px;
+}
+.text strong {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  /* 큰 권역 이름과 요약 사이를 잇는 중간 단계. 히어로 제목과 같은 명조 */
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+/* 가리키면 화살표가 나가는 쪽으로 살짝 움직인다 */
+.text svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
+    stroke 0.3s ease;
+}
+.place:hover .text svg {
+  stroke: var(--color-text);
+  transform: translate(1px, -1px);
+}
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .stories {
   margin: 0;
