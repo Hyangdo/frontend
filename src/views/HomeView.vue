@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { listCourses, type CourseSummary } from "@/api/courses";
 import { listFreePosts, type FreePostSummary } from "@/api/freePosts";
@@ -11,7 +11,7 @@ import { SIDO, readArea } from "@/constants/sido";
 
 const route = useRoute();
 
-// 추천 여행 루트: 전체 인기 길 1~3위
+// 추천하는 길: 전체 인기 길 1~3위
 const courses = ref<CourseSummary[]>();
 const coursesFailed = ref(false);
 const selected = ref(0);
@@ -28,9 +28,8 @@ function daysOf({ items }: CourseSummary) {
     }));
 }
 
-// 추천 여행 루트는 화면에 붙어 있다. 스크롤 한 칸에 장소 사진 한 장씩 넘어가고,
-// 한 길의 사진을 다 넘기면 다음 길로 간다.
-const showcase = ref<HTMLElement>();
+// 추천하는 길은 상단바 아래 한 화면을 채운다. 길은 제목을 눌러 바꾸고,
+// 사진 더미는 그 길의 사진 안에서만 넘어간다.
 const titles = ref<HTMLElement>();
 /** 모든 길의 사진을 방문 순서대로 한 줄로. 길마다 사진이 있는 장소 넷까지. */
 const shots = computed(() =>
@@ -151,51 +150,17 @@ onBeforeUnmount(() => {
   window.removeEventListener("pointerup", onRelease);
   window.removeEventListener("pointercancel", onRelease);
 });
-/** 무대가 붙는 줄: 화면 위에 붙은 상단바 바로 아래(px) */
-function stickAt() {
-  const stage = showcase.value?.firstElementChild;
-  return stage ? parseFloat(getComputedStyle(stage).top) || 0 : 0;
-}
-/** 붙어 있는 동안 스크롤할 수 있는 거리(px). 화면에 없거나 재지 못하면 0. */
-function travel() {
-  const height = showcase.value?.getBoundingClientRect().height ?? 0;
-  return Math.max(0, height - (window.innerHeight - stickAt()));
-}
-/** 무대가 붙는 줄에 닿기 전에는 아래쪽이 그만큼 잘린다. 잘린 높이(px). */
-const cut = ref(0);
-function onScroll() {
-  const below = (showcase.value?.getBoundingClientRect().top ?? 0) - stickAt();
-  cut.value = Math.max(0, below);
-  const count = courses.value?.length ?? 0;
-  const distance = travel();
-  if (!count || !distance) return;
-  const progress = Math.min(0.9999, Math.max(0, -below / distance));
-  // 사진이 하나도 없으면 스크롤한 만큼 길만 넘긴다.
-  if (!shots.value.length) return void (selected.value = Math.floor(progress * count));
-  step.value = Math.floor(progress * shots.value.length);
-  selected.value = shots.value[step.value]!.courseIndex;
-}
-onMounted(() => window.addEventListener("scroll", onScroll, { passive: true }));
-// 길을 불러와 무대가 그려지면 처음 자리를 한 번 잰다.
-watch(showcase, () => onScroll(), { flush: "post" });
-onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
-/** shots의 k번째 사진이 보이는 자리로 스크롤한다. */
+/** shots의 k번째 사진을 맨 위로 올린다. 그 사진의 길이 지금 길이 된다. */
 function show(k: number) {
-  const distance = travel();
   const shot = shots.value[k];
   if (!shot) return;
   step.value = k;
   selected.value = shot.courseIndex;
-  if (!distance) return;
-  const start = showcase.value!.getBoundingClientRect().top + window.scrollY - stickAt();
-  window.scrollTo({
-    top: start + ((k + 0.5) / shots.value.length) * distance,
-    behavior: "smooth",
-  });
 }
-/** 더미를 누르거나 던지면 다음 사진으로, 지도의 사진 핀을 누르면 그 장소의 사진으로 간다. */
+/** 더미를 누르거나 던지면 지금 길의 다음 사진으로(끝이면 처음으로), 지도의 사진 핀을 누르면 그 장소의 사진으로 간다. */
 function next() {
-  show((step.value + 1) % shots.value.length);
+  const shot = pile.value[(top.value + 1) % pile.value.length];
+  if (shot) show(shots.value.indexOf(shot));
 }
 function pick(index: number) {
   const item = course.value?.items[index];
@@ -222,6 +187,14 @@ function go(index: number) {
   if (first >= 0) return show(first);
   selected.value = index;
 }
+// 길은 저절로도 넘어간다. 다음 차례 제목이 조금 더 진한 회색으로 왼쪽부터 차오르고,
+// 다 차면(애니메이션이 끝나면) 그 길로 간다. 마지막 길 다음은 첫 길. 시간은 CSS의 --autoplay.
+const upcoming = computed(() =>
+  (courses.value?.length ?? 0) > 1 ? (selected.value + 1) % courses.value!.length : -1,
+);
+/** 방금까지 지금 길이었던 제목. 그 먹색만 서서히 회색으로 빠진다. */
+const previous = ref(-1);
+watch(selected, (_, old) => (previous.value = old));
 
 // 길은 제목, 사진 더미, 일정 글자에 가리지 않는 자리에 맞춘다. 넓은 화면은 더미가 오른쪽에, 좁은 화면은 아래에 있다.
 const narrow = window.matchMedia?.("(max-width: 800px)").matches ?? false;
@@ -284,7 +257,7 @@ void loadStories();
 <template>
   <div class="home">
     <section v-if="coursesFailed || !courses?.length" class="wrap block">
-      <h2>추천 여행 루트</h2>
+      <h2>추천하는 길</h2>
       <div v-if="coursesFailed" class="card">
         <p role="alert">인기 길을 불러오지 못했습니다.</p>
         <button type="button" @click="loadCourses">다시 시도</button>
@@ -296,23 +269,13 @@ void loadStories();
       </div>
     </section>
 
-    <!-- 추천 여행 루트: 화면 가득 깔린 지도에는 작은 사진 핀을, 한쪽에는 그 길의 사진 더미를 둔다. 스크롤하면 사진이 한 장씩 넘어간다 -->
-    <section
-      v-else
-      ref="showcase"
-      class="showcase"
-      :style="{ '--steps': shots.length || courses.length * 2, '--cut': cut + 'px' }"
-      aria-label="추천 여행 루트"
-    >
+    <!-- 추천하는 길: 화면 가득 깔린 지도에는 작은 사진 핀을, 한쪽에는 그 길의 사진 더미를 둔다. 길은 제목을 눌러 바꾸고, 사진은 더미를 누르거나 던져 넘긴다 -->
+    <section v-else class="showcase" aria-label="추천하는 길">
       <div v-if="course" class="stage">
         <header class="marquee">
           <div class="lede">
-            <h2>추천 여행 루트</h2>
-            <p>지금 가장 사랑받는 길 세 개</p>
-            <RouterLink class="cta" :to="{ name: 'course-maker' }"
-              >나만의 루트 만들기
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
-            ></RouterLink>
+            <h2>여행자가 그린 여행길</h2>
+            <p>여행자들이 직접 짠 일정 가운데, 요즘 가장 사랑받는 세 갈래입니다</p>
           </div>
           <nav ref="titles" class="pager" aria-label="추천 길 선택">
             <button
@@ -320,9 +283,20 @@ void loadStories();
               :key="c.courseId"
               type="button"
               :aria-pressed="index === selected"
+              :class="{ was: index === previous }"
               @click="go(index)"
             >
-              {{ c.title }}<sup class="label">{{ SIDO[c.sidoCode] }}</sup>
+              <span class="name"
+                >{{ c.title
+                }}<span
+                  v-if="index === upcoming"
+                  :key="selected"
+                  class="fill"
+                  aria-hidden="true"
+                  @animationend="go(index)"
+                  >{{ c.title }}</span
+                ></span
+              ><sup class="label">{{ SIDO[c.sidoCode] }}</sup>
             </button>
           </nav>
         </header>
@@ -378,10 +352,29 @@ void loadStories();
 
         <!-- 아래 줄: 왼쪽에 길 보기, 가운데에 몇 번째 길인지, 오른쪽에 노선 -->
         <footer class="caption">
-          <span class="label meta"
-            >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
-            {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }}</span
-          >
+          <!-- 몇 번째 길인지와 양 끝의 이전·다음 길 버튼. 끝에서는 반대쪽 끝으로 돈다 -->
+          <div class="meta">
+            <button
+              type="button"
+              class="step"
+              aria-label="이전 길"
+              @click="go((selected - 1 + courses.length) % courses.length)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+            </button>
+            <span class="label"
+              >[ {{ selected + 1 }} / {{ courses.length }} ] {{ SIDO[course.sidoCode] }} · 장소
+              {{ course.items.length }}곳 · 좋아요 {{ course.likeCount }}</span
+            >
+            <button
+              type="button"
+              class="step"
+              aria-label="다음 길"
+              @click="go((selected + 1) % courses.length)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+            </button>
+          </div>
           <!-- 일정은 노선도처럼. 일차마다 지도 핀·경로와 같은 색의 선 위에 장소를 점으로 꾴다 -->
           <ol class="days">
             <li
@@ -396,14 +389,14 @@ void loadStories();
             </li>
           </ol>
           <RouterLink class="cta" :to="{ name: 'course-detail', params: { id: course.courseId } }"
-            >길 보기
+            >이 길 상세 보기
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9v9M17 7 7 17" /></svg
           ></RouterLink>
         </footer>
       </div>
     </section>
 
-    <!-- 지역별 인기 장소: 추천 여행 루트와 같은 짜임. 먹선, [ 라벨 ], 큰 명조 지역 이름, 아래에 종이 카드 세 장 -->
+    <!-- 지역별 인기 장소: 추천하는 길과 같은 짜임. 먹선, [ 라벨 ], 큰 명조 지역 이름, 아래에 종이 카드 세 장 -->
     <section class="spread" aria-labelledby="places-title">
       <header class="lede">
         <h2 id="places-title">지역별 인기 장소</h2>
@@ -495,7 +488,7 @@ void loadStories();
   --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .08  0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   padding-block: 32px 64px;
 }
-/* 히어로가 있으면 처음부터 상단바 밑에 붙어, 처음 스크롤부터 사진이 넘어가게 한다 */
+/* 히어로가 있으면 위 여백 없이 상단바 바로 아래에서 한 화면을 채운다 */
 .home:has(> .showcase) {
   padding-top: 0;
 }
@@ -507,16 +500,13 @@ void loadStories();
 h2 {
   margin: 0;
 }
-/* 추천 여행 루트 */
+/* 추천하는 길 */
 .showcase {
-  /* 사진 한 장에 화면 4분의 1쯤 스크롤한다 */
-  height: calc(100vh + var(--steps) * 26vh);
   margin-bottom: var(--space-section);
 }
 .stage {
-  position: sticky;
-  /* 상단바 바로 아래에 붙어 남은 화면을 채운다 */
-  top: var(--header-height);
+  /* 상단바 아래 남은 한 화면을 채운다 */
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: calc(100vh - var(--header-height));
@@ -640,9 +630,50 @@ h2 {
 .pager button:hover {
   color: var(--color-text);
 }
+/* 새 길은 바로 먹색(다 차 있어 끊김이 없다), 나가는 길만 0.6초에 걸쳐 회색으로 */
+.pager button[aria-pressed="true"] {
+  transition: none;
+}
+.pager button.was {
+  transition: color 0.6s ease;
+}
+/* 지역 태그는 제목보다 한참 약하게. 제목 색을 따라가되 옅게 */
 .pager sup {
   margin-left: 8px;
+  color: inherit;
+  opacity: 0.5;
   vertical-align: super;
+}
+/* 저절로 넘김: 다음 차례 제목 위에 같은 글자를 겹치고 왼쪽부터 드러낸다 */
+.stage {
+  --autoplay: 8s;
+}
+.pager .name {
+  position: relative;
+  display: inline-block;
+}
+.fill {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 100% 0 0);
+  /* 흐린 회색과 먹색 사이 1/3쯤 */
+  color: color-mix(in srgb, var(--color-text) 30%, var(--color-text-disabled));
+  animation: fill var(--autoplay) linear forwards;
+}
+@keyframes fill {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* 제목 줄이나 사진 더미를 보고 있는 동안은 멈춘다 */
+.stage:has(.pager:hover, .pile:hover) .fill {
+  animation-play-state: paused;
+}
+/* 동작 줄이기를 켠 사용자에게는 저절로 넘기지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    display: none;
+  }
 }
 /* 사진 더미: 폴라로이드 몇 장을 한자리에 겹쳐 쌓는다 */
 .pile {
@@ -757,8 +788,6 @@ h2 {
   /* 노선은 왼쪽 아래, 몇 번째 길인지는 가운데 아래, 길 보기는 오른쪽 아래 */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  /* 화면 아래가 잘려 있는 동안에는 그만큼 올려서 보이게 한다 */
-  transform: translateY(calc(-1 * var(--cut)));
   /* 가운데 칸은 지도와 사진 더미의 자리라, 맨 아래 칸에 둔다 */
   grid-row: 3;
   align-items: end;
@@ -771,8 +800,48 @@ h2 {
   justify-self: end;
 }
 .caption > .meta {
+  display: flex;
   grid-row: 1;
   grid-column: 2;
+  align-items: center;
+  gap: 16px;
+}
+/* 좁은 화면에서 글이 길면 양 끝 버튼을 밀어내지 않고 말줄임 */
+.caption > .meta .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 이전·다음 길: 먹선 네모 버튼과 같은 말투의 작은 네모 */
+.step {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--color-text);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+.step:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+.step svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .caption > .days {
   grid-row: 1;
@@ -853,7 +922,7 @@ h2 {
 .empty p {
   margin: 0;
 }
-/* 지역별 인기 장소. 추천 여행 루트처럼 화면 끝에서 16px, 먹선 아래 [ 라벨 ] 줄로 시작한다 */
+/* 지역별 인기 장소. 추천하는 길처럼 화면 끝에서 16px, 먹선 아래 [ 라벨 ] 줄로 시작한다 */
 .spread {
   display: grid;
   gap: 20px;
@@ -878,6 +947,8 @@ h2 {
 }
 .lede p {
   margin: 0;
+  /* 한국어는 낱말 가운데서 줄을 바꾸지 않는다 */
+  word-break: keep-all;
   color: var(--color-text-muted);
   font-size: var(--text-md);
 }
@@ -1113,6 +1184,7 @@ h2 {
   .caption > .meta {
     grid-row: 1;
     grid-column: 1 / -1;
+    justify-content: space-between;
   }
   .caption > .cta {
     grid-row: 2;
