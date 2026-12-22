@@ -46,6 +46,11 @@ it("지도 클릭 좌표를 전달하고 순서 변경 및 종료 시 이전 핀
       setMap = clear;
     },
     event: { addListener, removeListener },
+    services: {
+      Places: class {
+        keywordSearch = vi.fn();
+      },
+    },
   });
   const center = { lat: 36, lng: 128 };
   const points = reactive([{ ...center, dayNo: 1 }]);

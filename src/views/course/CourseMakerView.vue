@@ -2,8 +2,9 @@
 import { nextTick, computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import KakaoMap from "@/components/KakaoMap.vue";
+import PlaceSearch from "@/components/PlaceSearch.vue";
 import { SIDO, SIDO_CENTERS, type SidoCode } from "@/constants/sido";
-import type { Point } from "@/lib/kakaoMaps";
+import type { PlaceResult, Point } from "@/lib/kakaoMaps";
 import { useAuthStore } from "@/stores/auth";
 import { getCourse, updateCourse, createCourse, type NewCourse } from "@/api/courses";
 import { toApiError } from "@/api/http";
@@ -132,6 +133,14 @@ function applyAi(result: NewCourse["items"]) {
   name.value = "";
   errors.value = {};
   if (result[0]) focus(result[0]);
+}
+/** 검색에서 고른 장소를 지도에서 누른 것처럼 채운다. 일차에 추가하는 것은 사용자가 한다. */
+function pickPlace(place: PlaceResult) {
+  select(place);
+  if (!selection.value) return;
+  selection.value = { lat: place.lat, lng: place.lng };
+  name.value = place.name.slice(0, 50);
+  focus(place);
 }
 function select(p: Point) {
   if (saving.value || full.value) return;
@@ -298,11 +307,12 @@ async function save() {
         <section class="map">
           <KakaoMap :center="center" :points="stops" :selection="selection" @select="select" />
           <div class="card entry">
+            <PlaceSearch :disabled="full" @pick="pickPlace" />
             <p v-if="full">장소는 최대 30곳까지 추가할 수 있어요.</p>
             <p v-else-if="selection">
               선택 위치 · {{ selection.lat.toFixed(5) }}, {{ selection.lng.toFixed(5) }}
             </p>
-            <p v-else>지도에서 위치를 누르고 장소 이름을 입력하세요.</p>
+            <p v-else>장소를 검색하거나, 지도에서 위치를 누르고 장소 이름을 입력하세요.</p>
             <div class="row">
               <input
                 v-model="name"
