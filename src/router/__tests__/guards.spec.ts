@@ -73,7 +73,7 @@ describe("라우터 접근 제어", () => {
 
     expect(wrapper.find("nav").text()).toBe("홈랭킹길 만들기게시판공지");
     expect(wrapper.text()).toContain("로그인");
-    expect(wrapper.find("main").text()).toContain("SCR-02");
+    expect(wrapper.find("main").text()).toContain("인기 길");
   });
 });
 
